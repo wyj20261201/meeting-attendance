@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会议考勤系统</title>
+<style>
+:root{
+  --bg:#f4f6fb;--card:#ffffff;--line:#e7eaf1;--text:#1f2937;--muted:#718096;
+  --primary:#4257d8;--primary-dark:#3344b4;--primary-soft:#eef1ff;
+  --green:#0ca678;--green-soft:#e6f7f1;--amber:#e8912a;--amber-soft:#fff4e4;
+  --red:#e5484d;--red-soft:#ffeded;--gray:#a0aec0;--gray-soft:#f1f3f7;
+  --shadow:0 3px 14px rgba(24,39,75,.06);--radius:14px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;font-size:14px;line-height:1.5}
+button,input,textarea,select{font-family:inherit}
+.app{display:flex;min-height:100vh}
+.sidebar{width:216px;flex:0 0 216px;background:#fff;border-right:1px solid var(--line);position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;z-index:20}
+.brand{padding:22px 20px 18px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line)}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4257d8,#6b7ef0);display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
+.brand-mark svg{width:19px;height:19px}
+.brand-title{font-size:15px;font-weight:700;letter-spacing:.2px}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.nav{padding:14px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:#4a5568;cursor:pointer;border:0;background:transparent;width:100%;text-align:left;font-size:14px;transition:.15s}
+.nav-item svg{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.8}
+.nav-item:hover{background:var(--gray-soft)}
+.nav-item.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.sidebar-foot{padding:14px 18px 20px;color:#a0a8b5;font-size:11px;border-top:1px solid var(--line)}
+.main{margin-left:216px;min-width:0;flex:1;display:flex;flex-direction:column}
+.topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:15}
+.topbar h1{font-size:17px;margin:0;font-weight:650}
+.topbar .crumb{color:var(--muted);font-size:12px;margin-top:1px}
+.top-right{display:flex;align-items:center;gap:16px}
+.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.today-pill{background:var(--primary-soft);color:var(--primary);padding:5px 11px;border-radius:20px;font-size:12px;font-weight:600}
+.content{padding:26px 28px 50px;max-width:1440px;width:100%;margin:0 auto}
+.view{display:none;animation:fade .2s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-head{margin-bottom:20px}
+.page-head h2{margin:0 0 4px;font-size:21px;font-weight:700}
+.page-head p{margin:0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+.card h3{margin:0 0 16px;font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card h3:before{content:"";width:3px;height:15px;border-radius:3px;background:var(--primary);display:inline-block}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.card-head h3{margin:0}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.stat-label{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px}
+.stat-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.stat-value{font-size:28px;font-weight:750;letter-spacing:-.5px;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.stat-sub{font-size:11px;color:#a0a8b5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid2-col{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(300px,1.15fr);gap:18px}
+.chart-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#c9d0e0;background:#fafbfe}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-dark);border-color:var(--primary-dark)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red);border-color:#f3c8ca}
+.btn.danger:hover{background:var(--red-soft)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn.link{border:0;background:transparent;color:var(--primary);padding:4px 6px}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.icon-btn{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:7px}
+.icon-btn:hover{background:var(--gray-soft);color:var(--text)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8f9fc;text-align:left;padding:11px 13px;color:#718096;font-weight:600;font-size:12px;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:11px 13px;border-bottom:1px solid #f0f2f7;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fbfcff}
+.num{font-variant-numeric:tabular-nums}
+.t-left{text-align:left}.t-center{text-align:center}.t-right{text-align:right}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--green-soft);color:var(--green)}
+.badge.late{background:var(--amber-soft);color:var(--amber)}
+.badge.absent{background:var(--gray-soft);color:#8895a7}
+.badge.info{background:var(--primary-soft);color:var(--primary)}
+.badge.red{background:var(--red-soft);color:var(--red)}
+.badge.draft{background:#fff4e4;color:#b7791f}
+.draft-box{background:#fffcf3;border:1px solid #f2e4bd;border-radius:11px;padding:13px;margin-bottom:14px}
+.draft-head{font-size:12px;font-weight:700;color:#a87b15;margin-bottom:9px}
+.storage-line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f2f7;font-size:12px}
+.storage-line:last-child{border-bottom:0}
+.storage-line b{font-weight:600;color:#4a5568}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.empty{padding:46px 20px;text-align:center;color:#a0a8b5}
+.empty svg{width:40px;height:40px;stroke:#cbd2de;fill:none;stroke-width:1.4;margin-bottom:10px}
+.form{display:flex;flex-direction:column;gap:14px}
+.form-row{display:flex;flex-direction:column;gap:6px}
+.form-row label{font-size:12px;font-weight:600;color:#4a5568}
+.hint{font-weight:400;color:#a0a8b5;font-size:11px;margin-left:5px}
+input,textarea,select{border:1px solid #d9deea;border-radius:9px;padding:9px 11px;font-size:13px;background:#fff;color:var(--text);outline:none;width:100%;transition:.15s}
+input:focus,textarea:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(66,87,216,.12)}
+textarea{resize:vertical;line-height:1.7}
+input[type=file]{padding:8px;font-size:12px}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filters input,.filters select{width:auto;min-width:130px}
+.search-box{position:relative;width:240px}
+.search-box input{padding-left:32px}
+.search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:#a0a8b5;fill:none;stroke-width:2}
+.modal-backdrop{position:fixed;inset:0;background:rgba(20,28,45,.42);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;animation:fade .15s}
+#modalRoot{display:none}
+#modalRoot.show{display:block}
+.modal{background:#fff;border-radius:16px;width:min(520px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(15,23,42,.2);margin:auto;animation:pop .18s ease}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.modal.wide{width:min(720px,100%)}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{margin:0;font-size:16px}
+.modal-body{padding:22px;overflow-y:auto}
+.modal-foot{padding:15px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+#toastRoot{position:fixed;right:24px;top:80px;z-index:200;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{background:#1f2937;color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 8px 25px rgba(0,0,0,.18);font-size:13px;max-width:340px;animation:slide .22s ease}
+.toast.error{background:#c9393e}
+.toast.ok{background:#0b8a66}
+@keyframes slide{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.qr-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 14px}
+.qr-wrap canvas{image-rendering:pixelated;max-width:100%;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff}
+.qr-code{font-size:24px;font-weight:750;letter-spacing:6px;color:var(--primary)}
+.muted{color:var(--muted)}
+.center{text-align:center}
+.qr-info{background:#f8f9fc;border-radius:10px;padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.camera-box{height:220px;background:#1b2231;border-radius:12px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.camera-box video{width:100%;height:100%;object-fit:cover;display:none}
+.camera-box video.on{display:block}
+.camera-ph{color:#9aa5b8;font-size:12px;text-align:center;padding:20px}
+.divider{display:flex;align-items:center;gap:10px;color:#a0a8b5;font-size:11px;margin:16px 0}
+.divider:before,.divider:after{content:"";height:1px;background:var(--line);flex:1}
+.inline-form{display:flex;gap:8px}
+.meeting-mini{background:#f8f9fc;padding:14px;border-radius:10px;margin-bottom:16px;display:flex;flex-direction:column;gap:4px}
+.meeting-mini b{font-size:15px}
+.meeting-mini span{font-size:12px;color:var(--muted)}
+.meeting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:9px;transition:.15s}
+.meeting-row:hover{border-color:#c9d2f5;background:#fcfdff}
+.meeting-row .mr-title{font-weight:600}
+.meeting-row .mr-meta{font-size:11px;color:var(--muted);margin-top:3px}
+.list-item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f0f2f7;font-size:13px}
+.list-item:last-child{border-bottom:0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;justify-content:center;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.chart-box svg{width:100%;height:auto;display:block}
+.rank-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0f2f7}
+.rank-row:last-child{border-bottom:0}
+.rank-no{width:22px;height:22px;border-radius:7px;background:var(--primary-soft);color:var(--primary);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.rank-bar{height:6px;border-radius:6px;background:var(--gray-soft);flex:1;overflow:hidden}
+.rank-bar i{display:block;height:100%;background:var(--primary);border-radius:6px}
+.rank-name{width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-val{width:56px;text-align:right;color:var(--muted);font-size:12px}
+.setting-line{display:flex;align-items:center;gap:10px;margin-top:10px}
+.setting-line input{width:100px}
+body.locked .app{display:none}
+.login-screen{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#eef1ff,#f7f9ff 55%,#eaf6f2)}
+body.locked .login-screen{display:flex}
+.login-card{width:min(400px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 70px rgba(36,51,100,.14);padding:34px}
+.login-logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#4257d8,#6b7ef0);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.login-logo svg{width:26px;height:26px;color:#fff}
+.login-card h2{margin:0 0 4px;font-size:22px}
+.login-card .sub{margin:0 0 24px;color:var(--muted);font-size:13px}
+.login-card .form{gap:16px}
+.login-btn{width:100%;justify-content:center;padding:11px;font-size:14px}
+.login-tip{margin-top:16px;text-align:center;font-size:11px;color:#a0a8b5}
+.user-chip{background:var(--primary-soft);color:var(--primary);padding:5px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tab{border:0;background:transparent;padding:9px 15px;color:var(--muted);cursor:pointer;font-size:13px;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--primary)}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab-count{display:inline-block;background:var(--gray-soft);color:#718096;border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px}
+.tab.active .tab-count{background:var(--primary-soft);color:var(--primary)}
+.loc-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.loc-row input{width:auto;flex:1;min-width:100px}
+.field-title{font-size:12px;font-weight:700;color:#4257d8;margin:4px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+.meeting-name-big{font-size:19px;font-weight:700;color:var(--primary)}
+.window-note{font-size:11px;color:var(--muted);margin-top:2px}
+@media(max-width:1000px){.stat-grid{grid-template-columns:repeat(2,1fr)}.grid2,.grid2-col,.chart-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.sidebar{width:62px;flex-basis:62px}.brand-title,.brand-sub,.nav-item span,.sidebar-foot{display:none}.brand{padding:18px 14px;justify-content:center}.nav-item{justify-content:center;padding:11px}.main{margin-left:62px}.content{padding:18px 14px 40px}.topbar{padding:0 14px}.stat-grid{grid-template-columns:1fr 1fr}}
+</style>
+<style>
+/* 微信扫码签到模式（与管理端共用同一文件，带 ?code= 参数时显示） */
+#mobileView{display:none}
+body.mobile-mode #mobileView{display:block}
+body.mobile-mode .app,body.mobile-mode #loginScreen,body.mobile-mode #modalRoot,body.mobile-mode #toastRoot{display:none!important}
+body.mobile-mode{background:#f4f6fb}
+#mobileView .wrap{max-width:480px;margin:0 auto;padding:24px 16px 50px}
+#mobileView .head{text-align:center;margin-bottom:20px}
+#mobileView .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#4257d8,#6b7ef0);display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}
+#mobileView .logo svg{width:25px;height:25px;color:#fff}
+#mobileView .head h1{font-size:19px;margin:0}
+#mobileView .head p{margin:3px 0 0;color:#718096;font-size:12px}
+#mobileView .card{background:#fff;border:1px solid #e7eaf1;border-radius:15px;padding:18px;box-shadow:0 4px 16px rgba(24,39,75,.05);margin-bottom:14px}
+#mobileView .mtitle{font-size:21px;font-weight:750;color:#4257d8;margin-bottom:6px}
+#mobileView .meta{font-size:12px;color:#718096;margin:2px 0}
+#mobileView .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;margin:6px 4px 0 0}
+#mobileView .badge.ok{background:#e6f7f1;color:#0ca678}
+#mobileView .badge.info{background:#eef1ff;color:#4257d8}
+#mobileView .badge.warn{background:#fff4e4;color:#e8912a}
+#mobileView label{display:block;font-size:12px;font-weight:600;color:#4a5568;margin:12px 0 5px}
+#mobileView input{width:100%;border:1px solid #d9deea;border-radius:10px;padding:11px 12px;font-size:15px;outline:none;background:#fff}
+#mobileView input:focus{border-color:#4257d8;box-shadow:0 0 0 3px rgba(66,87,216,.12)}
+#mobileView .row{display:flex;gap:8px}
+#mobileView .row input{flex:1;min-width:0}
+#mobileView button{border:0;border-radius:11px;padding:12px 15px;font-size:15px;font-weight:650;cursor:pointer;width:100%;background:#4257d8;color:#fff;margin-top:14px}
+#mobileView button.secondary{background:#eef1ff;color:#4257d8;margin-top:8px}
+#mobileView button:disabled{opacity:.55;cursor:default}
+#mobileView .msg{padding:12px 14px;border-radius:10px;font-size:13px;margin-top:12px;display:none}
+#mobileView .msg.error{display:block;background:#ffeded;color:#e5484d}
+#mobileView .msg.ok{display:block;background:#e6f7f1;color:#0ca678}
+#mobileView .hint{font-size:11px;color:#98a2b3;margin-top:6px}
+#mobileView .success{text-align:center;padding:18px 8px}
+#mobileView .tick{width:56px;height:56px;border-radius:50%;background:#e6f7f1;color:#0ca678;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:28px}
+#mobileView .success h2{margin:0 0 6px;font-size:20px;color:#0ca678}
+#mobileView .loading{text-align:center;color:#718096;padding:30px 0}
+@media(max-width:400px){#mobileView .mtitle{font-size:19px}}
+</style>
+</head>
+<body class="locked">
+<div id="mobileView">
+  <div class="wrap">
+    <div class="head"><div class="logo"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><h1>会议签到</h1><p>请填写姓名完成签到</p></div>
+    <div class="card" id="mMeetingCard"><div class="loading">正在读取会议信息…</div></div>
+    <div class="card" id="mFormCard" style="display:none">
+      <label for="mName">你的姓名</label>
+      <input id="mName" placeholder="请输入真实姓名" autocomplete="name">
+      <div id="mGeoBox" style="display:none">
+        <label>签到位置</label>
+        <button class="secondary" type="button" id="mGeoBtn">获取当前位置</button>
+        <div class="row"><input id="mLat" type="number" step="0.000001" placeholder="纬度（手动填写）"><input id="mLng" type="number" step="0.000001" placeholder="经度"></div>
+        <div class="hint" id="mGeoHint"></div>
+      </div>
+      <button type="button" id="mSubmitBtn">确认签到</button>
+      <div class="msg" id="mMsg"></div>
+    </div>
+    <div class="card" id="mDoneCard" style="display:none"></div>
+  </div>
+</div>
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <h2>会议考勤系统</h2>
+    <p class="sub">登录后可使用会议管理与签到功能</p>
+    <form id="loginForm" class="form">
+      <div class="form-row"><label>用户名</label><input id="loginUser" value="admin" autocomplete="username" required></div>
+      <div class="form-row"><label>密码</label><input type="password" id="loginPass" autocomplete="current-password" placeholder="请输入密码" required></div>
+      <button class="btn primary login-btn" type="submit">登录</button>
+    </form>
+    <div class="login-tip">初始账号 admin / admin123，登录后请及时修改密码</div>
+  </div>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div><div class="brand-title">会议考勤</div><div class="brand-sub">Attendance System</div></div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>工作台</span></button>
+      <button class="nav-item" data-view="meetings"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span>会议管理</span></button>
+      <button class="nav-item" data-view="checkin"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 19h2v2h-2z"/></svg><span>扫码签到</span></button>
+      <button class="nav-item" data-view="records"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>考勤记录</span></button>
+      <button class="nav-item" data-view="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>统计报表</span></button>
+      <button class="nav-item" data-view="data"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>数据管理</span></button>
+    </nav>
+    <div class="sidebar-foot">数据保存在本机浏览器<br>建议定期备份</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div><h1>会议考勤系统</h1><div class="crumb" id="crumb">工作台 / 今日概览</div></div>
+      <div class="top-right"><div class="clock" id="clock"></div><div class="today-pill" id="todayPill"></div><span class="user-chip" id="userChip">admin</span><button class="btn sm" data-act="change-pwd">修改密码</button><button class="btn sm ghost" data-act="logout">退出</button></div>
+    </header>
+
+    <main class="content">
+      <!-- 工作台 -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-head"><h2>工作台</h2><p>今日会议与整体考勤情况一览</p></div>
+        <div class="stat-grid" id="dashStats"></div>
+        <div class="grid2">
+          <div class="card"><div class="card-head"><h3>今日会议</h3><button class="btn primary sm" data-act="new-meeting">+ 新建会议</button></div><div id="todayList"></div></div>
+          <div class="card"><div class="card-head"><h3>最近签到</h3><button class="btn sm" data-view="records">查看全部</button></div><div id="recentList"></div></div>
+        </div>
+      </section>
+
+      <!-- 会议管理 -->
+      <section class="view" id="view-meetings">
+        <div class="page-head"><h2>会议管理</h2><p>创建会议、维护参会名单、生成签到二维码</p></div>
+        <div class="card">
+          <div class="card-head">
+            <div class="search-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="meetingSearch" placeholder="搜索会议主题 / 地点"></div>
+            <button class="btn primary" data-act="new-meeting">+ 新建会议</button>
+          </div>
+          <div id="meetingTable"></div>
+        </div>
+      </section>
+
+      <!-- 扫码签到 -->
+      <section class="view" id="view-checkin">
+        <div class="page-head"><h2>扫码签到</h2><p>扫描会议二维码，或输入 6 位签到码完成签到</p></div>
+        <div class="grid2-col">
+          <div class="card">
+            <h3>扫码 / 输入签到码</h3>
+            <div class="camera-box"><video id="cameraVideo" playsinline muted></video><div class="camera-ph" id="cameraPlaceholder">摄像头预览<br><span style="font-size:11px">需在 HTTPS 或 localhost 环境下使用，本地文件可直接输入签到码</span></div></div>
+            <button class="btn ghost" id="cameraBtn" data-act="toggle-camera" style="width:100%;justify-content:center">开启摄像头扫码</button>
+            <div class="divider">或手动输入签到码</div>
+            <form id="codeForm" class="inline-form"><input id="codeInput" maxlength="30" placeholder="例如 A7K2Q9" autocomplete="off"><button class="btn primary" type="submit">查找会议</button></form>
+          </div>
+          <div class="card"><div class="card-head"><h3>可签到会议</h3><span class="muted" style="font-size:12px">今日及之后</span></div><div id="checkinMeetings"></div></div>
+        </div>
+      </section>
+
+      <!-- 考勤记录 -->
+      <section class="view" id="view-records">
+        <div class="page-head"><h2>考勤记录</h2><p>按会议、人员、状态与时间筛选历史记录，可直接查看未签到人员</p></div>
+        <div class="card">
+          <div class="tabs"><button class="tab active" data-tab="all">全部记录</button><button class="tab" data-tab="absent">未签到人员 <span class="tab-count" id="absentCount">0</span></button></div>
+          <div class="filters" style="margin-bottom:14px">
+            <select id="fMeeting"><option value="">全部会议</option></select>
+            <input id="fName" placeholder="姓名">
+            <select id="fStatus"><option value="">全部状态</option><option value="present">准时</option><option value="late">迟到</option><option value="absent">缺席</option></select>
+            <input type="date" id="fFrom"><span class="muted">至</span><input type="date" id="fTo">
+            <button class="btn sm" data-act="reset-filters">重置</button>
+          </div>
+          <div class="card-head"><div class="muted" id="recordCount" style="font-size:12px"></div><div class="btn-row"><button class="btn sm" data-act="export-csv">导出 CSV</button><button class="btn sm" data-act="export-xls">导出 Excel</button></div></div>
+          <div id="recordTable"></div>
+        </div>
+      </section>
+
+      <!-- 统计报表 -->
+      <section class="view" id="view-stats">
+        <div class="page-head"><h2>统计报表</h2><p>出勤率、准时率与人员排行</p></div>
+        <div class="stat-grid" id="statCards"></div>
+        <div class="chart-grid">
+          <div class="card"><h3>各会议出勤情况</h3><div id="barChart" class="chart-box"></div></div>
+          <div class="card"><h3>整体考勤分布</h3><div id="donutChart" class="chart-box"></div></div>
+        </div>
+        <div class="card"><h3>参会人员排行</h3><div id="personRank"></div></div>
+      </section>
+
+      <!-- 数据管理 -->
+      <section class="view" id="view-data">
+        <div class="page-head"><h2>数据管理</h2><p>导入名单文件、导出报表、备份与恢复数据</p></div>
+        <div class="grid2">
+          <div>
+            <div class="card"><h3>名单导入</h3>
+              <p class="muted" style="margin:0 0 12px;font-size:12px">支持 CSV / TXT / XLSX，自动识别表头并提取姓名列。导入后可在新建或编辑会议时使用。</p>
+              <input type="file" id="rosterFile" accept=".csv,.txt,.xlsx">
+              <div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="import-roster">导入名单</button><span class="muted" id="rosterTip" style="font-size:12px;align-self:center"></span></div>
+            </div>
+            <div class="card"><h3>考勤规则</h3>
+              <p class="muted" style="margin:0;font-size:12px">超过会议开始时间多少分钟记为迟到。</p>
+              <div class="setting-line"><input type="number" id="lateMinutes" min="0" max="180" value="10"><span class="muted">分钟</span><button class="btn primary sm" data-act="save-settings">保存规则</button></div>
+            </div>
+            <div class="card"><h3>本地保存状态</h3><div id="storageStatus"></div>
+              <p class="muted" style="font-size:11px;margin:10px 0 0">数据同时写入主副本与备份副本；清除浏览器数据会同时删除两者，请定期导出文本 / JSON 归档。</p>
+            </div>
+            <div class="card"><h3>微信签到地址</h3>
+              <p class="muted" style="margin:0 0 10px;font-size:12px">二维码将指向此地址。公网使用时填入隧道地址（如 https://xxx.trycloudflare.com）；局域网使用时填 http://电脑IP:8765。</p>
+              <input id="checkinBase" placeholder="https://your-domain.example">
+              <div class="btn-row" style="margin-top:10px"><button class="btn primary sm" data-act="save-base">保存地址</button><button class="btn sm" data-act="use-lan">使用局域网地址</button></div>
+              <div class="hint" id="baseTip"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card"><h3>数据导出与备份</h3>
+              <div class="btn-row"><button class="btn primary" data-act="export-txt">完整考勤报告 TXT</button><button class="btn" data-act="export-csv">考勤明细 CSV</button><button class="btn" data-act="export-xls">考勤明细 Excel</button><button class="btn" data-act="export-json">完整备份 JSON</button></div>
+              <div class="divider">恢复备份</div>
+              <input type="file" id="backupFile" accept=".json">
+              <div class="btn-row" style="margin-top:12px"><button class="btn" data-act="import-json">恢复数据</button><button class="btn" data-act="demo">载入演示数据</button><button class="btn danger" data-act="clear">清空全部</button></div>
+            </div>
+            <div class="card"><h3>使用说明</h3>
+              <div style="font-size:12px;color:#5b6676;line-height:2">
+                1. 使用初始账号 admin / admin123 登录，登录后请在右上角修改密码。<br>
+                2. 在「会议管理」创建会议，设置会议名称、参会名单、签到时间窗口；如需限制地点，点击“获取当前位置”并填写半径。<br>
+                3. 管理端与手机签到页已合并为同一个网页：带 ?code= 参数时自动显示签到界面。参会者用微信扫码打开后填写姓名即可；公网使用时先运行 start-public.bat，把生成的公网地址填入上方设置，再重新生成二维码。<br>
+                4. 系统按会议开始时间与迟到阈值自动判定准时 / 迟到，并记录签到位置。<br>
+                5. 在「考勤记录 → 未签到人员」直接查看未到场名单；在「统计报表」查看出勤率。<br>
+                6. 会议草稿保存在草稿箱，发布后才开放签到；所有历史记录长期保留在本机浏览器。<br>
+                7. 手机提交后，管理员端会在数秒内自动同步，可在「考勤记录」看到每位人员的签到时间；建议定期导出 TXT / JSON 归档。免费公网地址约 60 分钟失效，需重新运行脚本并更新签到地址。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+/* ============================ 基础工具 ============================ */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function nowTime(){ const d=new Date(); return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()); }
+function dateCN(s){ const d=new Date(s+'T00:00:00'); return (d.getMonth()+1)+'月'+d.getDate()+'日'; }
+function weekCN(s){ const d=new Date(s+'T00:00:00'); return '周'+'日一二三四五六'[d.getDay()]; }
+function toast(msg,type){ const root=$('#toastRoot'); const t=document.createElement('div'); t.className='toast'+(type?' '+type:''); t.textContent=msg; root.appendChild(t); setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(18px)';t.style.transition='.25s';setTimeout(()=>t.remove(),260);},2600); }
+function download(name,content,mime){ const blob=new Blob([content],{type:mime||'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500); }
+function emptyBox(text){ return '<div class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 15h8"/></svg><div>'+esc(text)+'</div></div>'; }
+
+/* ============================ 微信扫码签到模式（同一网页，?code= 触发） ============================ */
+const mCode=new URLSearchParams(location.search).get('code')||'';
+const mobileMode=!!mCode;
+if(mobileMode) document.body.classList.add('mobile-mode');
+let mMeeting=null, mPos=null;
+function mMsg(text,type){ const el=$('#mMsg'); if(!el)return; el.className='msg '+(type||'error'); el.textContent=text; }
+function mGetPosition(){
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation||!navigator.geolocation.getCurrentPosition){ reject(new Error('当前设备不支持定位，请手动填写经纬度')); return; }
+    navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),e=>{
+      const msgs={1:'定位权限被拒绝，请在浏览器设置中允许位置权限，或手动填写经纬度',2:'无法获取位置，请确认手机定位已开启，或手动填写经纬度',3:'定位超时，请重试或手动填写经纬度'};
+      reject(new Error(msgs[e.code]||e.message||'定位失败'));
+    },{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  });
+}
+async function mInit(){
+  if(!mCode){ $('#mMeetingCard').innerHTML='<div class="mtitle">缺少签到码</div><div class="meta">请重新扫描会议二维码</div>'; return; }
+  try{
+    const r=await fetch('/api/meeting?code='+encodeURIComponent(mCode)), j=await r.json();
+    if(!j.ok) throw new Error(j.error||'读取会议失败');
+    mMeeting=j;
+    $('#mMeetingCard').innerHTML='<div class="mtitle">'+esc(j.title)+'</div>'+
+      '<div class="meta">'+esc(j.date)+' '+esc(j.start)+(j.end?' - '+esc(j.end):'')+'</div>'+
+      '<div class="meta">地点：'+esc(j.location||'未设置')+'</div>'+
+      '<div class="meta">签到窗口：'+esc(j.windowText)+'</div>'+
+      '<div><span class="badge ok">可签到</span><span class="badge info">签到码 '+esc(j.code)+'</span>'+(j.restricted?'<span class="badge warn">需定位校验</span>':'')+'</div>';
+    $('#mFormCard').style.display='block';
+    if(j.restricted){ $('#mGeoBox').style.display='block'; $('#mGeoHint').textContent='签到点 '+Number(j.lat).toFixed(4)+', '+Number(j.lng).toFixed(4)+'，允许范围 '+j.radius+' 米'; }
+  }catch(e){ $('#mMeetingCard').innerHTML='<div class="mtitle">无法签到</div><div class="meta" style="color:#e5484d">'+esc(e.message)+'</div>'; }
+}
+async function mSubmit(){
+  const name=$('#mName').value.trim();
+  if(!name){ mMsg('请填写姓名','error'); return; }
+  const btn=$('#mSubmitBtn'); btn.disabled=true; btn.textContent='正在提交…';
+  try{
+    let lat='',lng='';
+    if(mMeeting&&mMeeting.restricted){
+      if(!mPos){ try{ mPos=await mGetPosition(); }catch(e){} }
+      lat=mPos?mPos.lat:$('#mLat').value.trim(); lng=mPos?mPos.lng:$('#mLng').value.trim();
+      if(!lat||!lng){ mMsg('请获取定位或手动填写经纬度','error'); btn.disabled=false; btn.textContent='确认签到'; return; }
+    }
+    const r=await fetch('/api/checkin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:mCode,name:name,lat:lat,lng:lng})});
+    const j=await r.json();
+    if(!j.ok) throw new Error(j.error||'签到失败');
+    $('#mFormCard').style.display='none'; $('#mMeetingCard').style.display='none'; $('#mDoneCard').style.display='block';
+    $('#mDoneCard').innerHTML='<div class="success"><div class="tick">✓</div><h2>签到成功</h2><div class="meta">'+esc(mMeeting?mMeeting.title:'')+'</div><div class="meta">'+esc(j.name)+' · '+esc(j.time)+' · '+esc(j.status)+'</div>'+(j.distance!==''?'<div class="meta">距签到点 '+esc(j.distance)+' 米</div>':'')+'<div class="hint">请关闭页面</div></div>';
+  }catch(e){ mMsg(e.message,'error'); btn.disabled=false; btn.textContent='确认签到'; }
+}
+if(mobileMode){
+  $('#mSubmitBtn').addEventListener('click',mSubmit);
+  $('#mGeoBtn').addEventListener('click',async()=>{ try{ mPos=await mGetPosition(); $('#mLat').value=mPos.lat.toFixed(6); $('#mLng').value=mPos.lng.toFixed(6); mMsg('已获取当前位置','ok'); }catch(e){ mMsg(e.message,'error'); } });
+  mInit();
+}
+
+/* ============================ 二维码生成（纯前端，无依赖） ============================ */
+const QRCode = (function(){
+  const ECC=[-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28];
+  const BLK=[-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49];
+  function rawModules(v){ let r=(16*v+128)*v+64; if(v>=2){ const n=Math.floor(v/7)+2; r-=(25*n-10)*n-55; if(v>=7) r-=36; } return r; }
+  function mul(x,y){ let z=0; for(let i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); z^=((y>>>i)&1)*x; } return z; }
+  function divisor(deg){ const r=[]; for(let i=0;i<deg-1;i++) r.push(0); r.push(1); let root=1; for(let i=0;i<deg;i++){ for(let j=0;j<r.length;j++){ r[j]=mul(r[j],root); if(j+1<r.length) r[j]^=r[j+1]; } root=mul(root,2); } return r; }
+  function remainder(data,div){ const res=div.map(()=>0); for(const b of data){ const f=b^res.shift(); res.push(0); for(let i=0;i<div.length;i++) res[i]^=mul(div[i],f); } return res; }
+  function bit(x,i){ return ((x>>>i)&1)!==0; }
+
+  class Matrix{
+    constructor(ver,data){
+      this.version=ver; this.size=ver*4+17;
+      this.modules=Array.from({length:this.size},()=>Array(this.size).fill(false));
+      this.isFunc=Array.from({length:this.size},()=>Array(this.size).fill(false));
+      this.drawFunctionPatterns();
+      this.drawCodewords(data);
+      let bestMask=0,best=Infinity;
+      for(let i=0;i<8;i++){ this.applyMask(i); const p=this.penalty(); this.applyMask(i); if(p<best){best=p;bestMask=i;} }
+      this.applyMask(bestMask); this.drawFormat(bestMask);
+    }
+    setF(x,y,dark){ if(x>=0&&x<this.size&&y>=0&&y<this.size){ this.modules[y][x]=dark; this.isFunc[y][x]=true; } }
+    drawFunctionPatterns(){
+      const s=this.size;
+      for(let i=0;i<s;i++){ this.setF(6,i,i%2===0); this.setF(i,6,i%2===0); }
+      this.drawFinder(3,3); this.drawFinder(s-4,3); this.drawFinder(3,s-4);
+      const pos=this.alignPositions(), n=pos.length;
+      for(let i=0;i<n;i++) for(let j=0;j<n;j++){
+        if((i===0&&j===0)||(i===0&&j===n-1)||(i===n-1&&j===0)) continue;
+        this.drawAlign(pos[i],pos[j]);
+      }
+      for(let i=0;i<15;i++){
+        if(i<6) this.setF(8,i,false); else if(i<8) this.setF(8,i+1,false); else if(i===8) this.setF(7,8,false); else this.setF(14-i,8,false);
+        if(i<8) this.setF(s-1-i,8,false); else this.setF(8,s-15+i,false);
+      }
+      this.setF(8,s-8,true);
+      if(this.version>=7) this.drawVersion();
+    }
+    drawFinder(cx,cy){ for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const d=Math.max(Math.abs(dx),Math.abs(dy)); this.setF(cx+dx,cy+dy,d!==2&&d!==4); } }
+    drawAlign(cx,cy){ for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const d=Math.max(Math.abs(dx),Math.abs(dy)); this.setF(cx+dx,cy+dy,d!==1); } }
+    alignPositions(){
+      const v=this.version; if(v===1) return [];
+      const n=Math.floor(v/7)+2; const step=(v===32)?26:Math.ceil((v*4+4)/(n*2-2))*2;
+      const res=[6]; for(let p=this.size-7;res.length<n;p-=step) res.splice(1,0,p); return res;
+    }
+    drawVersion(){
+      const s=this.size, v=this.version; let rem=v;
+      for(let i=0;i<12;i++) rem=(rem<<1)^((rem>>>11)*0x1F25);
+      const bits=(v<<12)|rem;
+      for(let i=0;i<18;i++){ const b=bit(bits,i); const a=s-11+i%3, c=Math.floor(i/3); this.setF(a,c,b); this.setF(c,a,b); }
+    }
+    drawFormat(mask){
+      const s=this.size; let rem=mask;
+      for(let i=0;i<10;i++) rem=(rem<<1)^((rem>>>9)*0x537);
+      const bits=((mask<<10)|rem)^0x5412;
+      for(let i=0;i<=5;i++) this.setF(8,i,bit(bits,i));
+      this.setF(8,7,bit(bits,6)); this.setF(8,8,bit(bits,7)); this.setF(7,8,bit(bits,8));
+      for(let i=9;i<15;i++) this.setF(14-i,8,bit(bits,i));
+      for(let i=0;i<8;i++) this.setF(s-1-i,8,bit(bits,i));
+      for(let i=8;i<15;i++) this.setF(8,s-15+i,bit(bits,i));
+      this.setF(8,s-8,true);
+    }
+    drawCodewords(data){
+      const s=this.size; let i=0;
+      for(let right=s-1;right>=1;right-=2){
+        if(right===6) right=5;
+        for(let vert=0;vert<s;vert++) for(let j=0;j<2;j++){
+          const x=right-j, up=((right+1)&2)===0, y=up?s-1-vert:vert;
+          if(!this.isFunc[y][x] && i<data.length*8){ this.modules[y][x]=bit(data[i>>>3],7-(i&7)); i++; }
+        }
+      }
+    }
+    applyMask(mask){
+      for(let y=0;y<this.size;y++) for(let x=0;x<this.size;x++){
+        if(this.isFunc[y][x]) continue;
+        let inv=false;
+        switch(mask){
+          case 0: inv=(x+y)%2===0; break;
+          case 1: inv=y%2===0; break;
+          case 2: inv=x%3===0; break;
+          case 3: inv=(x+y)%3===0; break;
+          case 4: inv=(Math.floor(x/3)+Math.floor(y/2))%2===0; break;
+          case 5: inv=(x*y)%2+(x*y)%3===0; break;
+          case 6: inv=((x*y)%2+(x*y)%3)%2===0; break;
+          case 7: inv=((x+y)%2+(x*y)%3)%2===0; break;
+        }
+        if(inv) this.modules[y][x]=!this.modules[y][x];
+      }
+    }
+    penalty(){
+      const s=this.size,m=this.modules; let p=0;
+      for(let i=0;i<s;i++){
+        let cur=m[i][0],run=1;
+        for(let j=1;j<s;j++){ if(m[i][j]===cur){run++;if(run===5)p+=3;else if(run>5)p++;}else{cur=m[i][j];run=1;} }
+        cur=m[0][i];run=1;
+        for(let j=1;j<s;j++){ if(m[j][i]===cur){run++;if(run===5)p+=3;else if(run>5)p++;}else{cur=m[j][i];run=1;} }
+      }
+      for(let y=0;y<s-1;y++) for(let x=0;x<s-1;x++){ const c=m[y][x]; if(c===m[y][x+1]&&c===m[y+1][x]&&c===m[y+1][x+1]) p+=3; }
+      const pat=[true,false,true,true,true,false,true];
+      const scan=arr=>{ let c=0; for(let i=0;i+7<=arr.length;i++){ let ok=true; for(let k=0;k<7;k++) if(arr[i+k]!==pat[k]){ok=false;break;} if(!ok)continue; let before=true; for(let k=1;k<=4;k++) if(i-k>=0&&arr[i-k]) before=false; let after=true; for(let k=0;k<4;k++) if(i+7+k<arr.length&&arr[i+7+k]) after=false; if(before||after)c++; } return c*40; };
+      for(let i=0;i<s;i++){ p+=scan(m[i]); p+=scan(Array.from({length:s},(_,j)=>m[j][i])); }
+      let dark=0; for(let y=0;y<s;y++) for(let x=0;x<s;x++) if(m[y][x]) dark++;
+      p+=Math.floor(Math.abs(dark*20-s*s*10)/(s*s))*10;
+      return p;
+    }
+  }
+
+  function generate(text){
+    const bytes=new TextEncoder().encode(text);
+    let version=0,dataCap=0;
+    for(let v=1;v<=10;v++){
+      const total=Math.floor(rawModules(v)/8), dc=total-ECC[v]*BLK[v];
+      if(4+(v<=9?8:16)+bytes.length*8<=dc*8){ version=v; dataCap=dc; break; }
+    }
+    if(!version) throw new Error('二维码内容过长');
+    const bits=[];
+    function push(val,len){ for(let i=len-1;i>=0;i--) bits.push((val>>>i)&1); }
+    push(4,4); push(bytes.length,version<=9?8:16); bytes.forEach(b=>push(b,8));
+    push(0,Math.min(4,dataCap*8-bits.length));
+    while(bits.length%8) bits.push(0);
+    const data=[];
+    for(let i=0;i<bits.length;i+=8){ let v=0; for(let j=0;j<8;j++) v=(v<<1)|bits[i+j]; data.push(v); }
+    for(let i=0;data.length<dataCap;i++) data.push(i%2===0?0xEC:0x11);
+    const eccLen=ECC[version],numBlocks=BLK[version],shortLen=Math.floor(dataCap/numBlocks),numLong=dataCap%numBlocks,numShort=numBlocks-numLong;
+    const div=divisor(eccLen),blocks=[]; let pos=0;
+    for(let i=0;i<numBlocks;i++){ const len=shortLen+(i<numShort?0:1); const dat=data.slice(pos,pos+len); pos+=len; blocks.push({dat,ecc:remainder(dat,div)}); }
+    const final=[];
+    for(let i=0;i<=shortLen;i++) for(const b of blocks) if(i<b.dat.length) final.push(b.dat[i]);
+    for(let i=0;i<eccLen;i++) for(const b of blocks) final.push(b.ecc[i]);
+    return new Matrix(version,final).modules;
+  }
+  return {generate};
+})();
+window.__QRCode=QRCode;
+
+/* ============================ 状态与统计 ============================ */
+const KEY='wb_meeting_attendance_v1', BAK_KEY=KEY+'_bak', META_KEY=KEY+'_meta';
+const DEF=()=>({meetings:[],records:[],settings:{lateMinutes:10},createdNames:[],lastExport:0,checkinBase:''});
+let serverMode=false, serverToken=''; let lanBase='';
+try{ serverToken=sessionStorage.getItem('wb_att_token')||''; }catch(e){}
+let syncTimer=null;
+function validState(s){ return !!(s&&Array.isArray(s.meetings)&&Array.isArray(s.records)); }
+function loadState(){
+  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(validState(s)) return Object.assign(DEF(),s); }catch(e){}
+  try{ const b=JSON.parse(localStorage.getItem(BAK_KEY)); if(validState(b)){ setTimeout(()=>toast('主数据读取失败，已从本地备份自动恢复','error'),400); return Object.assign(DEF(),b); } }catch(e){}
+  return DEF();
+}
+let state=loadState();
+function save(){
+  const raw=JSON.stringify(state);
+  try{
+    localStorage.setItem(BAK_KEY,localStorage.getItem(KEY)||raw);
+    localStorage.setItem(KEY,raw);
+    localStorage.setItem(META_KEY,JSON.stringify({savedAt:Date.now()}));
+  }catch(e){ toast('本地存储写入失败，请及时导出备份','error'); }
+  if(serverMode&&serverToken){
+    clearTimeout(syncTimer);
+    syncTimer=setTimeout(()=>{
+      fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json','x-token':serverToken},body:JSON.stringify(state)})
+        .then(r=>r.json()).then(j=>{ if(j&&j.ok===false&&/登录/.test(j.error||'')) toast('登录已过期，请重新登录','error'); })
+        .catch(()=>{});
+    },120);
+  }
+}
+async function pullState(){
+  if(!serverMode||!serverToken) return false;
+  try{
+    const r=await fetch('/api/state',{headers:{'x-token':serverToken}}), j=await r.json();
+    if(!j.ok) return false;
+    state=Object.assign(DEF(),{meetings:j.meetings||[],records:j.records||[],settings:j.settings||{lateMinutes:10},createdNames:j.createdNames||[],lastExport:j.lastExport||0,checkinBase:j.checkinBase||''});
+    try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){}
+    return true;
+  }catch(e){ return false; }
+}
+function stampExport(){ state.lastExport=Date.now(); save(); }
+function storageInfo(){
+  let meta={}; try{ meta=JSON.parse(localStorage.getItem(META_KEY)||'{}'); }catch(e){}
+  const bytes=new Blob([JSON.stringify(state)]).size;
+  const exp=state.lastExport?new Date(state.lastExport).toLocaleString('zh-CN'):'从未导出';
+  return {savedAt:meta.savedAt?new Date(meta.savedAt).toLocaleString('zh-CN'):'尚未保存',lastExport:exp,bytes:bytes};
+}
+function meetingById(id){ return state.meetings.find(m=>m.id===id); }
+function recordsOf(id){ return state.records.filter(r=>r.meetingId===id); }
+function startTs(m){ return new Date(m.date+'T'+m.start+':00').getTime(); }
+function statusOf(r,m){ return r.ts>startTs(m)+state.settings.lateMinutes*60000?'late':'present'; }
+function meetingState(m){ const now=Date.now(), s=startTs(m), e=new Date(m.date+'T'+(m.end||m.start)+':00').getTime(); return now<s?'upcoming':(now<=e?'ongoing':'ended'); }
+function meetingStats(m){
+  const recs=recordsOf(m.id), names=new Set(recs.map(r=>r.name));
+  const expected=(m.attendees||[]).length, signed=names.size, late=recs.filter(r=>statusOf(r,m)==='late').length;
+  const present=signed-late, absent=Math.max(0,expected-signed);
+  return {expected,signed,present,late,absent,rate:expected?Math.min(100,Math.round(signed/expected*100)):(signed?100:0),punctual:signed?Math.round(present/signed*100):0,recs};
+}
+function overallStats(){
+  const o={exp:0,sig:0,pre:0,late:0,abs:0,per:[]};
+  state.meetings.filter(m=>!m.draft&&m.date<=todayStr()).forEach(m=>{ const s=meetingStats(m); o.exp+=s.expected;o.sig+=s.signed;o.pre+=s.present;o.late+=s.late;o.abs+=s.absent;o.per.push(Object.assign({m:m},s)); });
+  o.rate=o.exp?Math.min(100,Math.round(o.sig/o.exp*100)):0; o.punctual=o.sig?Math.round(o.pre/o.sig*100):0;
+  return o;
+}
+function newCode(){ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const used=new Set(state.meetings.filter(m=>m.date>=todayStr()).map(m=>m.code)); let c; do{ c=Array.from({length:6},()=>chars[Math.floor(Math.random()*chars.length)]).join(''); }while(used.has(c)); return c; }
+
+/* ============================ 账号（本机访问控制） ============================ */
+const ACC_KEY='wb_attendance_account';
+function hashPwd(s){ let h1=0xdeadbeef,h2=0x41c6ce57; for(let i=0;i<s.length;i++){ const ch=s.charCodeAt(i); h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677); } h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (4294967296*(h2>>>0)+(h1>>>0)).toString(16).padStart(16,'0'); }
+function defaultAccount(){ return {username:'admin',passwordHash:hashPwd('admin123'),changed:false}; }
+function loadAccount(){ try{ const a=JSON.parse(localStorage.getItem(ACC_KEY)); if(a&&a.username&&a.passwordHash) return a; }catch(e){} return defaultAccount(); }
+let account=loadAccount(), loggedIn=false;
+function saveAccount(){ localStorage.setItem(ACC_KEY,JSON.stringify(account)); }
+function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+function ssSet(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){} }
+function ssRemove(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+async function doLogin(){
+  const u=$('#loginUser').value.trim(), p=$('#loginPass').value;
+  if(serverMode){
+    try{
+      const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+      const j=await r.json();
+      if(!j.ok){ toast(j.error||'用户名或密码错误','error'); return; }
+      serverToken=j.token; ssSet('wb_att_token',serverToken); account.username=j.username;
+      await pullState();
+    }catch(e){ toast('无法连接服务：'+e.message,'error'); return; }
+  }else{
+    if(u!==account.username||hashPwd(p)!==account.passwordHash){ toast('用户名或密码错误','error'); return; }
+  }
+  loggedIn=true; ssSet('wb_att_logged','1'); document.body.classList.remove('locked');
+  $('#loginPass').value=''; $('#userChip').textContent=account.username; renderView();
+  if(!account.changed) toast('登录成功，建议点击右上角「修改密码」更换初始密码','ok'); else toast('登录成功','ok');
+}
+function doLogout(){ loggedIn=false; ssRemove('wb_att_logged'); ssRemove('wb_att_token'); serverToken=''; document.body.classList.add('locked'); closeModal(); stopCamera(); $('#loginPass').value=''; }
+function changePwdModal(){
+  openModal('修改密码','<form id="pwdForm" class="form"><div class="form-row"><label>当前密码</label><input type="password" name="old" required></div><div class="form-row"><label>新密码 <span class="hint">至少 4 位</span></label><input type="password" name="next" required></div><div class="form-row"><label>确认新密码</label><input type="password" name="confirm" required></div></form>','<button class="btn ghost" type="button" data-act="close-modal">取消</button><button class="btn primary" type="button" data-act="save-pwd">保存</button>');
+}
+async function savePwd(){
+  const fd=new FormData($('#pwdForm')), old=fd.get('old')||'', next=fd.get('next')||'', confirm=fd.get('confirm')||'';
+  if(serverMode){
+    try{
+      const r=await fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json','x-token':serverToken},body:JSON.stringify({old:old,next:next})});
+      const j=await r.json(); if(!j.ok){ toast(j.error||'修改失败','error'); return; }
+    }catch(e){ toast('无法连接服务：'+e.message,'error'); return; }
+  }else{
+    if(hashPwd(old)!==account.passwordHash){ toast('当前密码不正确','error'); return; }
+  }
+  if(String(next).length<4){ toast('新密码至少 4 位','error'); return; }
+  if(next!==confirm){ toast('两次输入的新密码不一致','error'); return; }
+  account.passwordHash=hashPwd(next); account.changed=true; saveAccount(); closeModal(); toast('密码已修改','ok');
+}
+
+/* ============================ 签到窗口与定位 ============================ */
+function toInputDT(ts){ const d=new Date(ts); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function defaultWindow(date,start,end){
+  const s=new Date(date+'T'+start+':00').getTime(), e=new Date(date+'T'+(end||start)+':00').getTime();
+  return {s:toInputDT(s-30*60000),e:toInputDT(e+30*60000)};
+}
+function windowStatus(m){
+  const s=new Date(m.signinStart||'').getTime(), e=new Date(m.signinEnd||'').getTime();
+  if(!isFinite(s)||!isFinite(e)) return 'open';
+  const now=Date.now(); return now<s?'early':(now>e?'closed':'open');
+}
+function windowText(m){
+  if(!m.signinStart||!m.signinEnd) return '未设置签到窗口';
+  return m.signinStart.replace('T',' ')+' 至 '+m.signinEnd.replace('T',' ');
+}
+function placeOf(m){
+  const lat=Number(m.lat), lng=Number(m.lng), radius=Number(m.radius);
+  return (isFinite(lat)&&isFinite(lng)&&radius>0&&m.lat!==''&&m.lng!=='')?{lat:lat,lng:lng,radius:radius}:null;
+}
+function getPosition(){
+  return new Promise((resolve,reject)=>{
+    if(location.protocol==='file:'){ reject(new Error('当前是“本地文件”打开方式，浏览器禁止定位。请双击运行目录中的 start-server.bat 通过 localhost 打开，或手动填写坐标')); return; }
+    if(!navigator.geolocation||!navigator.geolocation.getCurrentPosition){ reject(new Error('浏览器不支持定位，请手动填写坐标')); return; }
+    navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),err=>{
+      const msgs={1:'定位权限被拒绝，请点击地址栏左侧的锁形图标允许位置权限，或手动填写坐标',2:'无法获取位置，请确认 Windows 定位服务已开启，或手动填写坐标',3:'定位超时，请重试或手动填写坐标'};
+      reject(new Error(msgs[err.code]||err.message||'定位失败，请手动填写坐标'));
+    },{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+  });
+}
+function distanceM(lat1,lng1,lat2,lng2){
+  const R=6371000, rad=x=>x*Math.PI/180;
+  const a=Math.sin(rad(lat2-lat1)/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(rad(lng2-lng1)/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+/* ============================ 视图切换 ============================ */
+const CRUMB={dashboard:'工作台 / 今日概览',meetings:'会议管理 / 会议列表',checkin:'扫码签到 / 快速签到',records:'考勤记录 / 历史查询',stats:'统计报表 / 出勤分析',data:'数据管理 / 备份与导入'};
+let currentView='dashboard';
+function setView(v){
+  if(!CRUMB[v]) return; currentView=v; stopCamera();
+  $$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  $$('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
+  $('#crumb').textContent=CRUMB[v]; renderView();
+}
+function renderView(){ ({dashboard:renderDashboard,meetings:renderMeetings,checkin:renderCheckin,records:renderRecords,stats:renderStats,data:renderData})[currentView](); }
+function tickClock(){ const d=new Date(); $('#clock').textContent=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()); $('#todayPill').textContent=dateCN(todayStr())+' '+weekCN(todayStr()); }
+
+/* ============================ 工作台 ============================ */
+function renderDashboard(){
+  const t=todayStr(), today=state.meetings.filter(m=>!m.draft&&m.date===t);
+  const o=overallStats();
+  const todayNames=new Set(state.records.filter(r=>{const m=meetingById(r.meetingId);return m&&m.date===t;}).map(r=>r.name));
+  const cards=[
+    ['今日会议',today.length,'场','#4257d8'],['今日已签到',todayNames.size,'人','#0ca678'],
+    ['整体出勤率',o.rate+'%','已签到 / 应到','#e8912a'],['准时率',o.punctual+'%','准时 / 已签到','#8250df']
+  ];
+  $('#dashStats').innerHTML=cards.map(c=>'<div class="stat-card"><div class="stat-label"><span class="stat-dot" style="background:'+c[3]+'"></span>'+c[0]+'</div><div class="stat-value" style="color:'+c[3]+'">'+c[1]+'</div><div class="stat-sub">'+c[2]+'</div></div>').join('');
+  $('#todayList').innerHTML=today.length?today.map(m=>{
+    const s=meetingStats(m), st=meetingState(m);
+    const badge=st==='upcoming'?'<span class="badge info">未开始</span>':st==='ongoing'?'<span class="badge ok">进行中</span>':'<span class="badge absent">已结束</span>';
+    return '<div class="meeting-row"><div><div class="mr-title">'+esc(m.title)+' '+badge+'</div><div class="mr-meta">'+esc(m.start)+(m.end?'-'+esc(m.end):'')+' · '+esc(m.location||'未设置地点')+' · 签到 '+s.signed+'/'+s.expected+'</div></div><button class="btn sm" data-act="qr" data-id="'+m.id+'">签到码</button></div>';
+  }).join(''):emptyBox('今天还没有会议，点击右上角新建');
+  const recent=state.records.slice().sort((a,b)=>b.ts-a.ts).slice(0,6);
+  $('#recentList').innerHTML=recent.length?recent.map(r=>{ const m=meetingById(r.meetingId)||{title:r.meetingTitle||'已删除会议',date:r.meetingDate||'',start:r.meetingStart||'00:00'}; const st=statusOf(r,m);
+    return '<div class="list-item"><div><b>'+esc(r.name)+'</b> <span class="badge '+(st==='late'?'late':'ok')+'">'+(st==='late'?'迟到':'准时')+'</span><div class="muted" style="font-size:11px">'+esc(m.title)+'</div></div><div class="muted num" style="font-size:12px">'+esc(r.time)+'</div></div>';
+  }).join(''):emptyBox('暂无签到记录');
+}
+
+/* ============================ 会议管理 ============================ */
+const filters={meetingSearch:'',fMeeting:'',fName:'',fStatus:'',fFrom:'',fTo:''};
+let recordTab='all';
+function renderMeetings(){
+  const kw=filters.meetingSearch.trim().toLowerCase();
+  const matched=state.meetings.filter(m=>!kw||(m.title+' '+(m.location||'')+' '+m.code).toLowerCase().includes(kw));
+  const drafts=matched.filter(m=>m.draft).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  const list=matched.filter(m=>!m.draft).slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+  let html='';
+  if(drafts.length){
+    html+='<div class="draft-box"><div class="draft-head">草稿箱（'+drafts.length+'）· 草稿不参与签到与统计</div>';
+    drafts.forEach(m=>{
+      html+='<div class="meeting-row"><div><div class="mr-title">'+esc(m.title||'未命名草稿')+' <span class="badge draft">草稿</span></div><div class="mr-meta">'+esc(m.date||'未设日期')+' '+esc(m.start||'未设时间')+' · '+esc(m.location||'未设地点')+' · 名单 '+((m.attendees||[]).length)+' 人</div></div><div class="btn-row"><button class="btn sm" data-act="edit-meeting" data-id="'+m.id+'">继续编辑</button><button class="btn sm primary" data-act="publish-draft" data-id="'+m.id+'">发布</button><button class="btn sm danger" data-act="delete-meeting" data-id="'+m.id+'">删除</button></div></div>';
+    });
+    html+='</div>';
+  }
+  if(!list.length){ $('#meetingTable').innerHTML=html+(state.meetings.length?'<div class="empty">没有正式会议，点击「新建会议」开始</div>':emptyBox('还没有会议，点击「新建会议」开始')); return; }
+  html+='<div class="table-wrap"><table><thead><tr><th>会议主题</th><th>日期 / 时间</th><th>地点</th><th class="t-center">应到</th><th class="t-center">实到</th><th class="t-center">出勤率</th><th>签到码</th><th class="t-right">操作</th></tr></thead><tbody>';
+  list.forEach(m=>{
+    const s=meetingStats(m), st=meetingState(m);
+    const stBadge=st==='upcoming'?'<span class="badge info">未开始</span>':st==='ongoing'?'<span class="badge ok">进行中</span>':'<span class="badge absent">已结束</span>';
+    html+='<tr><td><b>'+esc(m.title)+'</b><div style="margin-top:3px">'+stBadge+'</div></td><td class="num">'+esc(m.date)+' '+esc(m.start)+(m.end?' - '+esc(m.end):'')+'</td><td>'+esc(m.location||'—')+'</td><td class="t-center num">'+s.expected+'</td><td class="t-center num">'+s.signed+'</td><td class="t-center num">'+s.rate+'%</td><td><span class="badge info" style="letter-spacing:1px">'+esc(m.code)+'</span></td><td class="t-right"><div class="btn-row" style="justify-content:flex-end"><button class="btn sm" data-act="qr" data-id="'+m.id+'">二维码</button><button class="btn sm" data-act="edit-meeting" data-id="'+m.id+'">编辑</button><button class="btn sm danger" data-act="delete-meeting" data-id="'+m.id+'">删除</button></div></td></tr>';
+  });
+  $('#meetingTable').innerHTML=html+'</tbody></table></div>';
+}
+function meetingModal(id){
+  const m=id?meetingById(id):null;
+  const date=m?m.date:todayStr(), start=m?m.start:'09:00', end=m?(m.end||'10:00'):'10:00';
+  const def=defaultWindow(date,start,end);
+  const sv=m?(m.signinStart||def.s):def.s, ev=m?(m.signinEnd||def.e):def.e;
+  const body='<form id="meetingForm" class="form">'+
+    '<div class="form-row"><label>会议主题</label><input name="title" required value="'+esc(m?m.title:'')+'" placeholder="例如：项目周会"></div>'+
+    '<div class="fields2"><div class="form-row"><label>日期</label><input type="date" name="date" required value="'+esc(date)+'"></div><div class="form-row"><label>地点</label><input name="location" value="'+esc(m?m.location||'':'')+'" placeholder="例如：3 楼会议室"></div></div>'+
+    '<div class="fields2"><div class="form-row"><label>开始时间</label><input type="time" name="start" required value="'+esc(start)+'"></div><div class="form-row"><label>结束时间</label><input type="time" name="end" value="'+esc(end)+'"></div></div>'+
+    '<div class="field-title">签到时间窗口</div>'+
+    '<div class="fields2"><div class="form-row"><label>签到开始</label><input type="datetime-local" name="signinStart" required value="'+esc(sv)+'"></div><div class="form-row"><label>签到截止</label><input type="datetime-local" name="signinEnd" required value="'+esc(ev)+'"></div></div>'+
+    '<div class="field-title">签到定位范围 <span class="hint">留空则不限制位置；填写后必须在该范围内才能签到</span></div>'+
+    '<div class="form-row"><label>坐标与半径</label><div class="loc-row"><input name="lat" type="number" step="0.000001" placeholder="纬度" value="'+esc(m&&m.lat!=null?m.lat:'')+'"><input name="lng" type="number" step="0.000001" placeholder="经度" value="'+esc(m&&m.lng!=null?m.lng:'')+'"><input name="radius" type="number" min="10" max="10000" placeholder="半径(米)" value="'+esc(m&&m.radius?m.radius:100)+'"><button class="btn sm" type="button" data-act="get-location">获取当前位置</button></div></div>'+
+    '<div class="form-row"><label>参会名单 <span class="hint">每行一个姓名，也可用逗号分隔</span></label><textarea name="roster" rows="5" placeholder="张三&#10;李四&#10;王五">'+esc(m?(m.attendees||[]).join('\n'):'')+'</textarea></div>'+
+    '<div class="form-row"><label>从文件导入名单 <span class="hint">CSV / TXT / XLSX，将追加到上方名单</span></label><input type="file" id="meetingFile" accept=".csv,.txt,.xlsx"></div></form>';
+  const mainLabel=m&&m.draft?'发布会议':'保存会议';
+  openModal(m?'编辑会议':'新建会议',body,'<button class="btn ghost" type="button" data-act="close-modal">取消</button><button class="btn" type="button" data-act="save-draft" data-id="'+esc(id||'')+'">保存草稿</button><button class="btn primary" type="button" data-act="save-meeting" data-id="'+esc(id||'')+'">'+mainLabel+'</button>',{wide:true,onMount:()=>{
+    $('#meetingFile').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f)return; try{ const names=await readRosterFile(f); const ta=$('#meetingForm [name=roster]'); const cur=ta.value.split(/[\r\n,，、;；]+/).map(s=>s.trim()).filter(Boolean); ta.value=[...new Set(cur.concat(names))].join('\n'); toast('已读取 '+names.length+' 个姓名','ok'); }catch(err){ toast(err.message,'error'); } });
+    const btn=$('[data-act="get-location"]'); if(btn) btn.addEventListener('click',async()=>{ try{ const p=await getPosition(); $('#meetingForm [name=lat]').value=p.lat.toFixed(6); $('#meetingForm [name=lng]').value=p.lng.toFixed(6); toast('已填入当前坐标','ok'); }catch(err){ toast('获取位置失败：'+err.message,'error'); } });
+    let winTouched=false;
+    ['signinStart','signinEnd'].forEach(n=>{ const el=$('#meetingForm [name='+n+']'); if(el) el.addEventListener('input',()=>{winTouched=true;}); });
+    ['date','start','end'].forEach(n=>{ const el=$('#meetingForm [name='+n+']'); if(el) el.addEventListener('change',()=>{ if(winTouched)return; const f=new FormData($('#meetingForm')); const w=defaultWindow(f.get('date'),f.get('start'),f.get('end')); $('#meetingForm [name=signinStart]').value=w.s; $('#meetingForm [name=signinEnd]').value=w.e; }); });
+  }});
+}
+function saveMeeting(id,asDraft){
+  const fd=new FormData($('#meetingForm'));
+  const attendees=String(fd.get('roster')||'').split(/[\r\n,，、;；\t]+/).map(s=>s.trim()).filter(Boolean);
+  const data={title:String(fd.get('title')||'').trim(),date:fd.get('date'),start:fd.get('start'),end:fd.get('end')||'',location:String(fd.get('location')||'').trim(),attendees:[...new Set(attendees)],
+    signinStart:fd.get('signinStart'),signinEnd:fd.get('signinEnd'),lat:fd.get('lat'),lng:fd.get('lng'),radius:fd.get('radius'),draft:!!asDraft};
+  if(!asDraft){
+    if(!data.title||!data.date||!data.start){ toast('请填写会议主题、日期与开始时间','error'); return; }
+    if(!data.signinStart||!data.signinEnd||new Date(data.signinStart)>=new Date(data.signinEnd)){ toast('签到截止时间必须晚于开始时间','error'); return; }
+    const hasLat=String(data.lat||'').trim()!=='', hasLng=String(data.lng||'').trim()!=='';
+    if(hasLat!==hasLng){ toast('请同时填写纬度与经度，或都留空','error'); return; }
+    if(hasLat&&(!isFinite(Number(data.lat))||!isFinite(Number(data.lng))||Number(data.radius)<=0)){ toast('坐标或半径填写不正确','error'); return; }
+    data.radius=hasLat?Number(data.radius||100):0;
+  }else if(data.signinStart&&data.signinEnd&&new Date(data.signinStart)>=new Date(data.signinEnd)){
+    toast('签到截止时间必须晚于开始时间','error'); return;
+  }
+  const wasDraft=id&&meetingById(id)?!!meetingById(id).draft:false;
+  if(id){ const m=meetingById(id); if(m) Object.assign(m,data); }
+  else state.meetings.push({id:uid('m'),code:newCode(),createdAt:new Date().toISOString(),...data});
+  save(); closeModal();
+  toast(asDraft?'草稿已保存':(wasDraft?'会议已发布':(id?'会议已更新':'会议已创建')),'ok');
+  renderView();
+}
+function deleteMeeting(id){
+  const m=meetingById(id); if(!m)return;
+  openModal('删除会议','<p>确定删除「<b>'+esc(m.title)+'</b>」吗？<b>签到记录会保留在历史记录中</b>，仍可查询和导出；会议本身不可恢复。</p>','<button class="btn ghost" type="button" data-act="close-modal">取消</button><button class="btn danger" type="button" data-act="confirm-delete" data-id="'+id+'">确认删除</button>');
+}
+function qrPayload(m){
+  if(!serverMode) return 'MEETING:'+m.code;
+  let base=String(state.checkinBase||'').replace(/\/$/,'');
+  if(!base){
+    const o=String(location.origin||'');
+    /* 用 localhost 打开管理端时自动换成局域网地址，手机才扫码访问得到 */
+    base=(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(o)&&lanBase)?lanBase:o;
+  }
+  return base+'/?code='+m.code;
+}
+function qrModal(id){
+  const m=meetingById(id); if(!m)return;
+  openModal('会议签到码','<div class="qr-wrap"><canvas id="qrCanvas"></canvas><div class="qr-code">'+esc(m.code)+'</div><div class="muted center" style="font-size:11px;word-break:break-all;max-width:300px;margin:0 auto">'+esc(qrPayload(m))+'</div></div><div class="qr-info"><div class="meeting-name-big">'+esc(m.title)+'</div><div>'+esc(m.date)+' '+esc(m.start)+(m.end?' - '+esc(m.end):'')+' · '+esc(m.location||'未设置地点')+'</div><div>签到窗口：'+esc(windowText(m))+'</div>'+(placeOf(m)?'<div>签到范围：坐标 '+Number(m.lat).toFixed(4)+', '+Number(m.lng).toFixed(4)+'，半径 '+m.radius+' 米</div>':'')+'</div>','<button class="btn ghost" type="button" data-act="close-modal">关闭</button><button class="btn primary" type="button" data-act="download-qr" data-id="'+m.id+'">下载二维码</button>',{onMount:()=>drawQR($('#qrCanvas'),qrPayload(m),6)});
+}
+function drawQR(canvas,text,scale){
+  const mod=QRCode.generate(text), n=mod.length, q=4, size=(n+q*2)*scale;
+  canvas.width=size; canvas.height=size;
+  const css=Math.min(300,size); canvas.style.width=css+'px'; canvas.style.height=css+'px';
+  const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,size,size); ctx.fillStyle='#111';
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(mod[y][x]) ctx.fillRect((x+q)*scale,(y+q)*scale,scale,scale);
+}
+function downloadQR(id){
+  const m=meetingById(id); if(!m)return;
+  const c=document.createElement('canvas'); drawQR(c,qrPayload(m),12);
+  const a=document.createElement('a'); a.download='签到码_'+m.title.replace(/[\\/:*?"<>|]/g,'_')+'.png'; a.href=c.toDataURL('image/png'); a.click();
+}
+
+/* ============================ 签到 ============================ */
+function renderCheckin(){
+  const t=todayStr();
+  const list=state.meetings.filter(m=>!m.draft&&m.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,8);
+  $('#checkinMeetings').innerHTML=list.length?list.map(m=>{ const s=meetingStats(m), ws=windowStatus(m), pl=placeOf(m);
+    const wb=ws==='early'?'<span class="badge info">未开放</span>':ws==='closed'?'<span class="badge absent">已截止</span>':'<span class="badge ok">签到中</span>';
+    const pb=pl?'<span class="badge info">定位签到 '+pl.radius+'m</span>':'';
+    return '<div class="meeting-row"><div><div class="mr-title meeting-name-big">'+esc(m.title)+'</div><div class="mr-meta">'+esc(m.date)+' '+esc(m.start)+' · '+esc(m.location||'未设置地点')+' · 已签到 '+s.signed+'/'+s.expected+'</div><div class="mr-meta">'+esc(windowText(m))+'</div><div class="mr-meta" style="margin-top:5px">'+wb+' '+pb+'</div></div><div class="btn-row" style="flex-direction:column;align-items:flex-end"><span class="badge info" style="letter-spacing:1px">'+esc(m.code)+'</span><button class="btn sm primary" data-act="fill-code" data-code="'+esc(m.code)+'">填入签到码</button></div></div>';
+  }).join(''):emptyBox('暂无可签到会议');
+}
+function findMeetingByCode(raw){
+  let code=String(raw||'').trim();
+  const a=code.match(/MEETING[:：]\s*([A-Za-z0-9]{4,12})/i); if(a) code=a[1];
+  else { const b=code.match(/[?&]code=([A-Za-z0-9]+)/i); if(b) code=b[1]; }
+  code=code.toUpperCase();
+  const m=state.meetings.find(x=>x.code===code);
+  if(!m){ toast('未找到该签到码对应的会议','error'); return null; }
+  if(m.draft){ toast('「'+m.title+'」还是草稿，请先发布会议','error'); return null; }
+  const ws=windowStatus(m);
+  if(ws==='early'){ toast('「'+m.title+'」签到尚未开放，开始时间：'+windowText(m),'error'); return null; }
+  if(ws==='closed'){ toast('「'+m.title+'」签到已截止，签到窗口：'+windowText(m),'error'); return null; }
+  return m;
+}
+function checkinModal(m){
+  const names=m.attendees||[], pl=placeOf(m);
+  const locForm=pl?'<div class="field-title">签到定位 <span class="hint">自动定位失败时，可从手机地图复制坐标手动填入</span></div><div class="form-row"><div class="loc-row"><input id="manualLat" type="number" step="0.000001" placeholder="纬度"><input id="manualLng" type="number" step="0.000001" placeholder="经度"><button class="btn sm" type="button" data-act="use-geo">自动定位</button></div><div class="window-note">签到点 '+pl.lat.toFixed(4)+', '+pl.lng.toFixed(4)+' · 允许半径 '+pl.radius+' 米</div></div>':'';
+  const body='<div class="meeting-mini"><div class="meeting-name-big">'+esc(m.title)+'</div><span>'+esc(m.date)+' '+esc(m.start)+(m.end?' - '+esc(m.end):'')+' · '+esc(m.location||'未设置地点')+'</span><span>签到窗口：'+esc(windowText(m))+'</span><span>签到码 '+esc(m.code)+(pl?' · 需在 '+pl.radius+' 米范围内签到':'')+'</span></div>'+
+    '<form id="checkinForm" class="form"><div class="form-row"><label>你的姓名</label><input id="checkinName" list="nameList" required placeholder="请输入姓名" autocomplete="off"><datalist id="nameList">'+names.map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist></div>'+locForm+'</form>';
+  openModal('会议签到',body,'<button class="btn ghost" type="button" data-act="close-modal">取消</button><button class="btn primary" type="button" data-act="submit-checkin" data-id="'+m.id+'">确认签到</button>',{onMount:()=>{
+    const btn=$('[data-act="use-geo"]');
+    if(btn) btn.addEventListener('click',async()=>{ try{ const p=await getPosition(); $('#manualLat').value=p.lat.toFixed(6); $('#manualLng').value=p.lng.toFixed(6); toast('已填入当前坐标','ok'); }catch(err){ toast(err.message,'error'); } });
+    setTimeout(()=>{const el=$('#checkinName'); if(el)el.focus();},60);
+  }});
+}
+async function submitCheckin(id){
+  const el=$('#checkinName'); const name=el?el.value.trim():'';
+  if(!name){ toast('请输入姓名','error'); return; }
+  const m=meetingById(id); if(!m)return;
+  if(windowStatus(m)!=='open'){ toast('当前不在签到时间窗口内','error'); closeModal(); return; }
+  if(state.records.some(r=>r.meetingId===m.id&&r.name===name)){ toast('该姓名已签到，请勿重复提交','error'); return; }
+  let loc={lat:'',lng:'',distance:''};
+  const pl=placeOf(m);
+  if(pl){
+    let p=null, hint='';
+    try{ p=await getPosition(); }
+    catch(err){ hint=err.message; }
+    if(!p){
+      const ml=$('#manualLat')?$('#manualLat').value.trim():'', mg=$('#manualLng')?$('#manualLng').value.trim():'';
+      if(ml===''||mg===''||!isFinite(Number(ml))||!isFinite(Number(mg))){ toast(hint||'无法获取定位，请手动填写坐标','error'); return; }
+      p={lat:Number(ml),lng:Number(mg)};
+    }
+    const dist=distanceM(pl.lat,pl.lng,p.lat,p.lng);
+    if(dist>pl.radius){ toast('当前距离「'+m.title+'」签到点 '+Math.round(dist)+' 米，超出 '+pl.radius+' 米范围，签到失败','error'); return; }
+    loc={lat:p.lat.toFixed(6),lng:p.lng.toFixed(6),distance:Math.round(dist)};
+  }
+  const rec={id:uid('r'),meetingId:m.id,meetingTitle:m.title,meetingDate:m.date,meetingStart:m.start,meetingEnd:m.end||'',name,ts:Date.now(),time:nowTime(),source:'qr',...loc};
+  state.records.push(rec); save(); closeModal();
+  toast(statusOf(rec,m)==='late'?'签到成功，已记录为迟到':'签到成功，欢迎参加！','ok');
+  renderView();
+}
+let camStream=null,camRaf=null,camDetector=null;
+async function toggleCamera(){
+  if(camStream){ stopCamera(); return; }
+  if(!window.BarcodeDetector||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('当前浏览器不支持摄像头扫码，请手动输入签到码','error'); return; }
+  try{
+    const formats=await BarcodeDetector.getSupportedFormats();
+    if(formats.indexOf('qr_code')<0) throw new Error('浏览器不支持二维码识别');
+    camDetector=new BarcodeDetector({formats:['qr_code']});
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=$('#cameraVideo'); v.srcObject=camStream; v.classList.add('on'); await v.play();
+    $('#cameraPlaceholder').style.display='none'; $('#cameraBtn').textContent='关闭摄像头';
+    const loop=async()=>{
+      if(!camStream)return;
+      try{ const codes=await camDetector.detect(v); if(codes.length){ const m=findMeetingByCode(codes[0].rawValue); stopCamera(); if(m)checkinModal(m); return; } }catch(e){}
+      camRaf=requestAnimationFrame(loop);
+    };
+    camRaf=requestAnimationFrame(loop);
+  }catch(e){ toast('无法开启摄像头：'+e.message,'error'); stopCamera(); }
+}
+function stopCamera(){
+  if(camRaf){ cancelAnimationFrame(camRaf); camRaf=null; }
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  const v=$('#cameraVideo'); if(v){ v.srcObject=null; v.classList.remove('on'); }
+  const p=$('#cameraPlaceholder'); if(p)p.style.display='';
+  const b=$('#cameraBtn'); if(b)b.textContent='开启摄像头扫码';
+}
+
+/* ============================ 考勤记录 ============================ */
+function allRecordRows(){
+  const rows=[];
+  state.meetings.filter(m=>!m.draft).forEach(m=>{
+    const recs=recordsOf(m.id), signed=new Set(recs.map(r=>r.name));
+    if(m.date<=todayStr()) (m.attendees||[]).forEach(n=>{ if(!signed.has(n)) rows.push({m:m,name:n,ts:0,time:'—',status:'absent',source:'—'}); });
+    recs.forEach(r=>rows.push({m:m,name:r.name,ts:r.ts,time:r.time,status:statusOf(r,m),source:r.source==='qr'?'扫码':'手动',lat:r.lat||'',lng:r.lng||'',distance:r.distance||''}));
+  });
+  const ids=new Set(state.meetings.map(m=>m.id));
+  state.records.filter(r=>!ids.has(r.meetingId)).forEach(r=>{
+    const m={id:r.meetingId,title:r.meetingTitle||'已删除会议',date:r.meetingDate||'',start:r.meetingStart||'00:00',end:r.meetingEnd||'',attendees:[]};
+    rows.push({m:m,name:r.name,ts:r.ts,time:r.time,status:statusOf(r,m),source:r.source==='qr'?'扫码':'手动',lat:r.lat||'',lng:r.lng||'',distance:r.distance||''});
+  });
+  return rows.sort((a,b)=>(b.ts||0)-(a.ts||0));
+}
+function filteredRows(){
+  return allRecordRows().filter(r=>{
+    if(filters.fMeeting&&r.m.id!==filters.fMeeting)return false;
+    if(filters.fName&&!r.name.toLowerCase().includes(filters.fName.trim().toLowerCase()))return false;
+    if(filters.fStatus&&r.status!==filters.fStatus)return false;
+    if(filters.fFrom&&r.m.date<filters.fFrom)return false;
+    if(filters.fTo&&r.m.date>filters.fTo)return false;
+    return true;
+  });
+}
+function displayedRows(){ const rows=filteredRows(); return recordTab==='absent'?rows.filter(r=>r.status==='absent'):rows; }
+function renderRecords(){
+  const sel=$('#fMeeting'); const cur=filters.fMeeting;
+  sel.innerHTML='<option value="">全部会议</option>'+state.meetings.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(m=>'<option value="'+m.id+'">'+esc(m.date+' '+m.title)+'</option>').join('');
+  sel.value=cur;
+  $$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===recordTab));
+  const absTotal=allRecordRows().filter(r=>r.status==='absent').length;
+  $('#absentCount').textContent=absTotal;
+  const rows=displayedRows();
+  $('#recordCount').textContent=(recordTab==='absent'?'未签到人员':'共')+' '+rows.length+' '+(recordTab==='absent'?'人':'条记录');
+  if(!rows.length){ $('#recordTable').innerHTML=emptyBox(recordTab==='absent'?'没有符合条件的未签到人员':'没有符合条件的记录'); return; }
+  let html='<div class="table-wrap" style="max-height:540px;overflow:auto"><table><thead><tr>';
+  if(recordTab==='absent') html+='<th>姓名</th><th>会议名称</th><th>会议日期</th><th class="t-center">状态</th><th class="t-right">操作</th></tr></thead><tbody>';
+  else html+='<th>姓名</th><th>会议名称</th><th>日期</th><th>签到时间</th><th class="t-center">状态</th><th class="t-center">方式</th><th class="t-center">定位</th><th class="t-right">操作</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    const badge=r.status==='present'?'<span class="badge ok"><i class="dot"></i>准时</span>':r.status==='late'?'<span class="badge late"><i class="dot"></i>迟到</span>':'<span class="badge absent"><i class="dot"></i>未签到</span>';
+    if(recordTab==='absent'){
+      html+='<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.m.title)+'</td><td class="num">'+esc(r.m.date)+'</td><td class="t-center">'+badge+'</td><td class="t-right"><button class="btn sm" data-act="qr" data-id="'+r.m.id+'">查看签到码</button></td></tr>';
+    }else{
+      const loc=r.distance!==''?'<span title="'+esc(r.lat+', '+r.lng)+'">距签到点 '+esc(r.distance)+' m</span>':(placeOf(r.m)?'<span class="muted">未记录</span>':'<span class="muted">—</span>');
+      html+='<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.m.title)+'</td><td class="num">'+esc(r.m.date)+'</td><td class="num">'+esc(r.time)+'</td><td class="t-center">'+badge+'</td><td class="t-center muted">'+esc(r.source)+'</td><td class="t-center">'+loc+'</td><td class="t-right">'+(r.ts?'<button class="btn sm danger" data-act="delete-record" data-id="'+esc(r.id)+'">删除</button>':'—')+'</td></tr>';
+    }
+  });
+  $('#recordTable').innerHTML=html+'</tbody></table></div>';
+}
+function recordRowsForExport(){
+  if(recordTab==='absent') return [['姓名','会议名称','会议日期','状态']].concat(displayedRows().map(r=>[r.name,r.m.title,r.m.date,'未签到']));
+  return [['姓名','会议名称','会议日期','会议时间','签到时间','状态','签到方式','纬度','经度','距签到点(米)']].concat(displayedRows().map(r=>[r.name,r.m.title,r.m.date,r.m.start+'~'+(r.m.end||''),r.time,r.status==='present'?'准时':r.status==='late'?'迟到':'缺席',r.source,r.lat,r.lng,r.distance]));
+}
+
+/* ============================ 统计报表 ============================ */
+function renderStats(){
+  const o=overallStats();
+  const cards=[['会议总数',state.meetings.length,'场','#4257d8'],['应到人次',o.exp,'人次','#8250df'],['已签到人次',o.sig,'人次','#0ca678'],['整体出勤率',o.rate+'%','准时率 '+o.punctual+'%','#e8912a']];
+  $('#statCards').innerHTML=cards.map(c=>'<div class="stat-card"><div class="stat-label"><span class="stat-dot" style="background:'+c[3]+'"></span>'+c[0]+'</div><div class="stat-value" style="color:'+c[3]+'">'+c[1]+'</div><div class="stat-sub">'+c[2]+'</div></div>').join('');
+  const per=o.per.slice().sort((a,b)=>a.m.date.localeCompare(b.m.date)).slice(-10);
+  $('#barChart').innerHTML=barChart(per);
+  $('#donutChart').innerHTML=donutChart([{label:'准时',value:o.pre,color:'#0ca678'},{label:'迟到',value:o.late,color:'#e8912a'},{label:'缺席',value:o.abs,color:'#c2c9d6'}],o);
+  const people={};
+  state.meetings.forEach(m=>{ const s=meetingStats(m); (m.attendees||[]).forEach(n=>{ people[n]=people[n]||{total:0,signed:0,late:0}; people[n].total++; }); recordsOf(m.id).forEach(r=>{ people[r.name]=people[r.name]||{total:0,signed:0,late:0}; people[r.name].signed++; if(statusOf(r,m)==='late')people[r.name].late++; }); });
+  const rank=Object.keys(people).map(n=>({name:n,...people[n]})).sort((a,b)=>b.signed-a.signed||a.late-b.late).slice(0,10);
+  const max=rank.length?Math.max(1,...rank.map(p=>p.signed)):1;
+  $('#personRank').innerHTML=rank.length?rank.map((p,i)=>'<div class="rank-row"><div class="rank-no">'+(i+1)+'</div><div class="rank-name" title="'+esc(p.name)+'">'+esc(p.name)+'</div><div class="rank-bar"><i style="width:'+Math.round(p.signed/max*100)+'%"></i></div><div class="rank-val num">'+p.signed+'/'+p.total+'</div></div>').join(''):emptyBox('暂无参会人员数据');
+}
+function barChart(per){
+  if(!per.length) return emptyBox('暂无会议数据');
+  const W=640,H=250,left=36,right=12,top=18,bottom=58;
+  const n=per.length, band=(W-left-right)/n, bw=Math.min(34,band*0.55), base=H-bottom, max=Math.max(1,...per.map(p=>p.expected));
+  let s='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">';
+  for(let i=0;i<=4;i++){ const y=base-(base-top)*i/4; s+='<line x1="'+left+'" y1="'+y+'" x2="'+(W-right)+'" y2="'+y+'" stroke="#eef1f6"/><text x="'+(left-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="#98a2b3">'+Math.round(max*i/4)+'</text>'; }
+  per.forEach((p,i)=>{
+    const x=left+band*i+(band-bw)/2;
+    const h1=(base-top)*(p.signed/max), h2=(base-top)*(p.expected/max);
+    if(h2>0) s+='<rect x="'+x+'" y="'+(base-h2)+'" width="'+bw+'" height="'+h2+'" rx="4" fill="#e6eafd"/>';
+    if(h1>0) s+='<rect x="'+x+'" y="'+(base-h1)+'" width="'+bw+'" height="'+h1+'" rx="4" fill="#4257d8"/>';
+    s+='<text x="'+(x+bw/2)+'" y="'+(base-h2-5)+'" text-anchor="middle" font-size="10" fill="#4257d8">'+p.signed+'/'+p.expected+'</text>';
+    const label=dateCN(p.m.date)+' '+p.m.title.slice(0,6);
+    s+='<text x="'+(x+bw/2)+'" y="'+(base+16)+'" text-anchor="middle" font-size="10" fill="#718096">'+esc(label.length>12?label.slice(0,12)+'…':label)+'</text>';
+  });
+  s+='<line x1="'+left+'" y1="'+base+'" x2="'+(W-right)+'" y2="'+base+'" stroke="#d9deea"/></svg>';
+  return s+'<div class="legend"><span><i style="background:#4257d8"></i>已签到</span><span><i style="background:#e6eafd"></i>应到人数</span></div>';
+}
+function donutChart(segs,o){
+  const total=segs.reduce((a,b)=>a+b.value,0);
+  if(!total) return emptyBox('暂无考勤数据');
+  const R=70,C=140,circ=2*Math.PI*R; let acc=0,s='<svg viewBox="0 0 280 210" preserveAspectRatio="xMidYMid meet"><g transform="rotate(-90 140 100)">';
+  segs.forEach(g=>{ if(!g.value)return; const len=circ*g.value/total; s+='<circle cx="140" cy="100" r="'+R+'" fill="none" stroke="'+g.color+'" stroke-width="24" stroke-dasharray="'+(len-2)+' '+(circ-len+2)+'" stroke-dashoffset="'+(-acc)+'"/>'; acc+=len; });
+  s+='</g><text x="140" y="95" text-anchor="middle" font-size="26" font-weight="700" fill="#1f2937">'+o.rate+'%</text><text x="140" y="117" text-anchor="middle" font-size="11" fill="#98a2b3">整体出勤率</text></svg>';
+  return s+'<div class="legend">'+segs.map(g=>'<span><i style="background:'+g.color+'"></i>'+g.label+' '+g.value+'</span>').join('')+'</div>';
+}
+
+/* ============================ 数据管理 / 导入导出 ============================ */
+function renderData(){
+  $('#lateMinutes').value=state.settings.lateMinutes;
+  if($('#checkinBase')) $('#checkinBase').value=state.checkinBase||'';
+  if($('#baseTip')) $('#baseTip').textContent=serverMode?'当前运行于服务端模式，手机签到数据会集中保存。':'当前为单机模式，扫码只显示文本，且无法跨设备同步。';
+  const si=storageInfo();
+  const drafts=state.meetings.filter(m=>m.draft).length;
+  $('#storageStatus').innerHTML='<div class="storage-line"><span>正式会议 / 草稿</span><b>'+(state.meetings.length-drafts)+' 场 / '+drafts+' 场</b></div>'+
+    '<div class="storage-line"><span>签到记录</span><b>'+state.records.length+' 条</b></div>'+
+    '<div class="storage-line"><span>最后保存时间</span><b>'+esc(si.savedAt)+'</b></div>'+
+    '<div class="storage-line"><span>上次导出时间</span><b>'+esc(si.lastExport)+'</b></div>'+
+    '<div class="storage-line"><span>数据大小</span><b>'+(si.bytes/1024).toFixed(1)+' KB</b></div>';
+}
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,'');
+  const first=text.split(/\r?\n/)[0]||'';
+  const cand={',':(first.match(/,/g)||[]).length,'\t':(first.match(/\t/g)||[]).length,';':(first.match(/;/g)||[]).length};
+  const delim=Object.keys(cand).sort((a,b)=>cand[b]-cand[a])[0];
+  const rows=[];let row=[],cur='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(quoted){ if(ch==='"'&&text[i+1]==='"'){cur+='"';i++;} else if(ch==='"') quoted=false; else cur+=ch; }
+    else if(ch==='"') quoted=true;
+    else if(ch===delim){ row.push(cur);cur=''; }
+    else if(ch==='\n'){ row.push(cur);rows.push(row);row=[];cur=''; }
+    else if(ch!=='\r') cur+=ch;
+  }
+  if(cur||row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>String(c).trim()));
+}
+async function readZip(file){
+  const buf=new Uint8Array(await file.arrayBuffer()), dv=new DataView(buf.buffer); let eocd=-1;
+  for(let i=buf.length-22;i>=Math.max(0,buf.length-65557);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i;break; } }
+  if(eocd<0) throw new Error('不是有效的 xlsx 文件');
+  const count=dv.getUint16(eocd+10,true); let off=dv.getUint32(eocd+16,true); const entries={};
+  for(let i=0;i<count;i++){
+    if(dv.getUint32(off,true)!==0x02014b50) break;
+    const method=dv.getUint16(off+10,true), csize=dv.getUint32(off+20,true);
+    const nlen=dv.getUint16(off+28,true), elen=dv.getUint16(off+30,true), clen=dv.getUint16(off+32,true), lho=dv.getUint32(off+42,true);
+    const name=new TextDecoder().decode(buf.subarray(off+46,off+46+nlen));
+    entries[name]={method,csize,lho}; off+=46+nlen+elen+clen;
+  }
+  return {buf,dv,entries};
+}
+async function readZipText(zip,name){
+  const e=zip.entries[name]; if(!e)return null;
+  const {buf,dv}=zip, nlen=dv.getUint16(e.lho+26,true), elen=dv.getUint16(e.lho+28,true), start=e.lho+30+nlen+elen;
+  const data=buf.subarray(start,start+e.csize);
+  let out=data;
+  if(e.method===8){
+    if(!window.DecompressionStream) throw new Error('当前浏览器不支持解析 XLSX，请另存为 CSV');
+    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    out=new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return new TextDecoder().decode(out);
+}
+function xmlText(node,tag){ const list=node.getElementsByTagName(tag); let s=''; for(let i=0;i<list.length;i++) s+=list[i].textContent; return s; }
+function rowsToNames(rows){
+  if(!rows.length) return [];
+  const head=rows[0].map(c=>String(c||'').toLowerCase()).join(' ');
+  const hasHeader=/姓名|名字|name|员工|参会人员|人员/.test(head);
+  const out=[];
+  for(let i=hasHeader?1:0;i<rows.length;i++){
+    for(let j=0;j<rows[i].length;j++){
+      const v=String(rows[i][j]==null?'':rows[i][j]).trim();
+      if(!v)continue;
+      if(/^\d+$/.test(v)&&j===0&&rows[i].length>1)continue;
+      if(/^(序号|编号|no\.?|id)$/i.test(v))continue;
+      out.push(v);break;
+    }
+  }
+  return [...new Set(out)];
+}
+async function readRosterFile(file){
+  const name=file.name.toLowerCase();
+  if(name.endsWith('.csv')||name.endsWith('.txt')) return rowsToNames(parseCSV(await file.text()));
+  if(name.endsWith('.xlsx')){
+    const zip=await readZip(file);
+    let sst=[];
+    const ss=await readZipText(zip,'xl/sharedStrings.xml');
+    if(ss){ const doc=new DOMParser().parseFromString(ss,'application/xml'); sst=Array.from(doc.getElementsByTagName('si')).map(si=>xmlText(si,'t')); }
+    let sheet=await readZipText(zip,'xl/worksheets/sheet1.xml');
+    if(!sheet){ const k=Object.keys(zip.entries).find(x=>/^xl\/worksheets\/.*\.xml$/.test(x)); if(k) sheet=await readZipText(zip,k); }
+    if(!sheet) throw new Error('xlsx 中没有找到工作表');
+    const doc=new DOMParser().parseFromString(sheet,'application/xml'), rows=[];
+    Array.from(doc.getElementsByTagName('row')).forEach(row=>{
+      const arr=[];
+      Array.from(row.getElementsByTagName('c')).forEach(c=>{
+        const ref=c.getAttribute('r')||''; const letters=(ref.match(/^[A-Z]+/)||['A'])[0];
+        let idx=0; for(let i=0;i<letters.length;i++) idx=idx*26+(letters.charCodeAt(i)-64); idx--;
+        const type=c.getAttribute('t'), vNode=c.getElementsByTagName('v')[0];
+        let val='';
+        if(type==='inlineStr') val=xmlText(c,'t');
+        else if(vNode){ val=vNode.textContent; if(type==='s') val=sst[parseInt(val,10)]||''; }
+        arr[idx]=val;
+      });
+      for(let i=0;i<arr.length;i++) if(arr[i]==null) arr[i]='';
+      rows.push(arr);
+    });
+    return rowsToNames(rows);
+  }
+  throw new Error('仅支持 CSV / TXT / XLSX 文件');
+}
+function csvCell(v){ const s=String(v==null?'':v); return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function toCSV(rows){ return '\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'); }
+function toXLS(rows){ return '\uFEFF<html><head><meta charset="utf-8"></head><body><table border="1">'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></body></html>'; }
+function buildTextReport(){
+  const o=overallStats(), drafts=state.meetings.filter(m=>m.draft), formal=state.meetings.filter(m=>!m.draft);
+  const L=[];
+  L.push('会议考勤报告');
+  L.push('导出时间：'+new Date().toLocaleString('zh-CN'));
+  L.push('='.repeat(60));
+  L.push('');
+  L.push('一、总体汇总');
+  L.push('  正式会议：'+formal.length+' 场，草稿：'+drafts.length+' 场');
+  L.push('  应到人次：'+o.exp+'，已签到：'+o.sig+'，准时：'+o.pre+'，迟到：'+o.late+'，未签到：'+o.abs);
+  L.push('  整体出勤率：'+o.rate+'%，准时率：'+o.punctual+'%');
+  L.push('');
+  L.push('二、会议明细');
+  if(!formal.length) L.push('  （暂无正式会议）');
+  formal.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach((m,i)=>{
+    const s=meetingStats(m), pl=placeOf(m);
+    L.push('');
+    L.push('【'+(i+1)+'】'+m.title);
+    L.push('  日期时间：'+m.date+' '+m.start+(m.end?' - '+m.end:''));
+    L.push('  地点：'+(m.location||'未设置'));
+    L.push('  签到窗口：'+windowText(m));
+    L.push('  签到范围：'+(pl?(pl.lat+', '+pl.lng+'，半径 '+pl.radius+' 米'):'不限'));
+    L.push('  参会 '+s.expected+' 人，已签到 '+s.signed+' 人，准时 '+s.present+' 人，迟到 '+s.late+' 人，未签到 '+s.absent+' 人，出勤率 '+s.rate+'%');
+    L.push('  -- 签到明细 --');
+    if(!s.recs.length) L.push('    （无签到记录）');
+    s.recs.slice().sort((a,b)=>a.ts-b.ts).forEach(r=>{
+      const st=statusOf(r,m)==='late'?'迟到':'准时';
+      const geo=r.distance!==''?'，距签到点 '+r.distance+' 米（'+r.lat+', '+r.lng+'）':'';
+      L.push('    '+r.name+'  '+st+'  '+r.time+geo);
+    });
+    const signed=new Set(s.recs.map(r=>r.name));
+    const abs=(m.attendees||[]).filter(n=>!signed.has(n));
+    L.push('  -- 未签到 --');
+    L.push('    '+(abs.length?abs.join('、'):'无'));
+  });
+  L.push('');
+  L.push('三、草稿会议');
+  L.push(drafts.length?drafts.map(m=>'  · '+(m.title||'未命名草稿')+'（未发布）').join('\n'):'  （暂无草稿）');
+  L.push('');
+  L.push('四、全部签到记录（按时间倒序）');
+  const sorted=state.records.slice().sort((a,b)=>b.ts-a.ts);
+  if(!sorted.length) L.push('  （暂无记录）');
+  sorted.forEach(r=>{ const m=meetingById(r.meetingId); L.push('  '+new Date(r.ts).toLocaleString('zh-CN')+'  '+r.name+'  '+(m?m.title:'已删除会议')+'  '+(statusOf(r,m||{date:todayStr(),start:'00:00'})==='late'?'迟到':'准时')); });
+  L.push('');
+  L.push('（本报告由会议考勤系统生成，数据保存在本机浏览器，请妥善归档）');
+  return L.join('\r\n');
+}
+function exportTXT(){ stampExport(); download('会议考勤报告_'+todayStr()+'.txt','\uFEFF'+buildTextReport(),'text/plain;charset=utf-8'); toast('文本报告已导出','ok'); if(currentView==='data')renderData(); }
+function exportCSV(){ stampExport(); download('考勤明细_'+todayStr()+'.csv',toCSV(recordRowsForExport()),'text/csv;charset=utf-8'); toast('CSV 已导出','ok'); if(currentView==='data')renderData(); }
+function exportXLS(){ stampExport(); download('考勤明细_'+todayStr()+'.xls',toXLS(recordRowsForExport()),'application/vnd.ms-excel;charset=utf-8'); toast('Excel 文件已导出','ok'); if(currentView==='data')renderData(); }
+function exportJSON(){ stampExport(); download('会议考勤备份_'+todayStr()+'.json',JSON.stringify(state,null,2),'application/json;charset=utf-8'); toast('备份文件已导出','ok'); if(currentView==='data')renderData(); }
+function importJSON(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{ const s=JSON.parse(r.result); if(!s||!Array.isArray(s.meetings)||!Array.isArray(s.records)) throw new Error('文件格式不正确'); openModal('恢复数据','<p>恢复备份将<b>覆盖当前全部数据</b>，确定继续吗？</p>','<button class="btn ghost" type="button" data-act="close-modal">取消</button><button class="btn primary" type="button" data-act="confirm-import">确认恢复</button>'); window.__pendingImport=s; }catch(e){ toast('恢复失败：'+e.message,'error'); } };
+  r.readAsText(file);
+}
+function loadDemo(){
+  const t=todayStr(), d=new Date(); d.setDate(d.getDate()-1); const y=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  const d2=new Date(); d2.setDate(d2.getDate()+1); const tm=d2.getFullYear()+'-'+pad2(d2.getMonth()+1)+'-'+pad2(d2.getDate());
+  const names=['张伟','李娜','王芳','刘洋','陈静','赵敏','孙磊','周婷','吴昊','郑雪'];
+  const meetings=[
+    {id:uid('m'),title:'产品需求评审会',date:t,start:'09:30',end:'11:00',location:'3楼会议室 A',code:'',attendees:names.slice(0,8),createdAt:new Date().toISOString()},
+    {id:uid('m'),title:'每周项目例会',date:y,start:'14:00',end:'15:00',location:'2楼会议室 B',code:'',attendees:names.slice(2,10),createdAt:new Date().toISOString()},
+    {id:uid('m'),title:'季度目标沟通会',date:tm,start:'10:00',end:'11:30',location:'线上会议',code:'',attendees:names,createdAt:new Date().toISOString()}
+  ];
+  const usedCodes=new Set();
+  meetings.forEach(m=>{ let c; do{ c=newCode(); }while(usedCodes.has(c)); usedCodes.add(c); m.code=c;
+    const w=defaultWindow(m.date,m.start,m.end); m.signinStart=w.s; m.signinEnd=w.e; m.lat=''; m.lng=''; m.radius=0; });
+  const recs=[];
+  meetings.slice(0,2).forEach((m,mi)=>{
+    m.attendees.forEach((n,i)=>{
+      if((i+mi)%5===0)return;
+      const base=new Date(m.date+'T'+m.start+':00').getTime();
+      const late=(i+mi)%3===0;
+      const ts=base+(late?(12+i%6)*60000:(i%7-3)*60000);
+      recs.push({id:uid('r'),meetingId:m.id,name:n,ts,time:pad2(new Date(ts).getHours())+':'+pad2(new Date(ts).getMinutes())+':'+pad2(new Date(ts).getSeconds()),source:'qr'});
+    });
+  });
+  const base=state.checkinBase;
+  state=Object.assign(DEF(),{meetings:meetings,records:recs,settings:{lateMinutes:10},createdNames:[]}); state.checkinBase=base;
+  save(); closeModal(); toast('演示数据已载入','ok'); setView('dashboard');
+}
+function clearAll(){
+  openModal('清空数据','<p>将删除所有会议与签到记录，<b>此操作不可恢复</b>。建议先导出备份。</p>','<button class="btn ghost" type="button" data-act="close-modal">取消</button><button class="btn danger" type="button" data-act="confirm-clear">确认清空</button>');
+}
+
+/* ============================ 弹窗 ============================ */
+let modalCleanup=null;
+function openModal(title,body,footer,opts){
+  opts=opts||{}; closeModal();
+  const root=$('#modalRoot');
+  root.innerHTML='<div class="modal-backdrop"><div class="modal'+(opts.wide?' wide':'')+'"><div class="modal-head"><h3>'+esc(title)+'</h3><button class="icon-btn" type="button" data-act="close-modal" aria-label="关闭">&times;</button></div><div class="modal-body">'+body+'</div>'+(footer?'<div class="modal-foot">'+footer+'</div>':'')+'</div></div>';
+  root.classList.add('show'); modalCleanup=opts.onMount||null; if(modalCleanup) modalCleanup();
+}
+function closeModal(){ modalCleanup=null; $('#modalRoot').innerHTML=''; $('#modalRoot').classList.remove('show'); }
+
+/* ============================ 事件绑定 ============================ */
+document.addEventListener('click',e=>{
+  const tab=e.target.closest('[data-tab]'); if(tab){ recordTab=tab.dataset.tab; renderRecords(); return; }
+  const nav=e.target.closest('[data-view]'); if(nav){ setView(nav.dataset.view); return; }
+  const b=e.target.closest('[data-act]'); if(!b)return; const a=b.dataset.act,id=b.dataset.id;
+  switch(a){
+    case 'logout': doLogout(); break;
+    case 'change-pwd': changePwdModal(); break;
+    case 'save-pwd': savePwd(); break;
+    case 'close-modal': closeModal(); break;
+    case 'new-meeting': meetingModal(); break;
+    case 'edit-meeting': meetingModal(id); break;
+    case 'save-meeting': saveMeeting(id,false); break;
+    case 'save-draft': saveMeeting(id,true); break;
+    case 'publish-draft': meetingModal(id); break;
+    case 'delete-meeting': deleteMeeting(id); break;
+    case 'confirm-delete': state.meetings=state.meetings.filter(m=>m.id!==id); save(); closeModal(); toast('会议已删除，签到记录已保留','ok'); renderView(); break;
+    case 'qr': qrModal(id); break;
+    case 'download-qr': downloadQR(id); break;
+    case 'fill-code': $('#codeInput').value=b.dataset.code; $('#codeInput').focus(); toast('签到码已填入，点击查找会议'); break;
+    case 'toggle-camera': toggleCamera(); break;
+    case 'submit-checkin': submitCheckin(id); break;
+    case 'delete-record': state.records=state.records.filter(r=>r.id!==id); save(); renderView(); toast('记录已删除'); break;
+    case 'reset-filters': filters.fMeeting=filters.fName=filters.fStatus=filters.fFrom=filters.fTo=''; $('#fMeeting').value='';$('#fName').value='';$('#fStatus').value='';$('#fFrom').value='';$('#fTo').value=''; renderRecords(); break;
+    case 'export-txt': exportTXT(); break;
+    case 'export-csv': exportCSV(); break;
+    case 'export-xls': exportXLS(); break;
+    case 'export-json': exportJSON(); break;
+    case 'import-json': { const f=$('#backupFile').files[0]; if(!f){toast('请先选择备份文件','error');return;} importJSON(f); break; }
+    case 'confirm-import': if(window.__pendingImport){ state=Object.assign(DEF(),window.__pendingImport); window.__pendingImport=null; save(); closeModal(); toast('数据已恢复','ok'); setView('dashboard'); } break;
+    case 'import-roster': { const f=$('#rosterFile').files[0]; if(!f){toast('请先选择名单文件','error');return;} readRosterFile(f).then(names=>{ state.createdNames=[...new Set((state.createdNames||[]).concat(names))]; save(); $('#rosterTip').textContent='已读取 '+names.length+' 人：'+names.slice(0,4).join('、')+(names.length>4?'…':''); toast('名单导入成功，新建会议时可直接粘贴使用','ok'); }).catch(err=>toast(err.message,'error')); break; }
+    case 'save-settings': { const v=parseInt($('#lateMinutes').value,10); if(!isFinite(v)||v<0||v>180){toast('请输入 0-180 之间的分钟数','error');return;} state.settings.lateMinutes=v; save(); toast('考勤规则已保存','ok'); renderView(); break; }
+    case 'save-base': { const v=$('#checkinBase').value.trim().replace(/\/$/,''); if(v&&!/^https?:\/\//i.test(v)){toast('地址需以 http:// 或 https:// 开头','error');return;} state.checkinBase=v; save(); toast('签到地址已保存，请重新生成二维码','ok'); renderData(); break; }
+    case 'use-lan': { fetch('/api/info').then(r=>r.json()).then(j=>{ if(!j.ok)throw new Error('无法获取局域网地址'); const v='http://'+j.lanIP+':'+j.port; $('#checkinBase').value=v; state.checkinBase=v; save(); toast('已填入局域网地址','ok'); }).catch(e=>toast(e.message,'error')); break; }
+    case 'demo': openModal('载入演示数据','<p>将生成 3 场示例会议与若干签到记录，并<b>覆盖当前数据</b>。确定继续吗？</p>','<button class="btn ghost" type="button" data-act="close-modal">取消</button><button class="btn primary" type="button" data-act="confirm-demo">确认载入</button>'); break;
+    case 'confirm-demo': loadDemo(); break;
+    case 'clear': clearAll(); break;
+    case 'confirm-clear': { const base=state.checkinBase; state=DEF(); state.checkinBase=base; save(); closeModal(); toast('数据已清空'); setView('dashboard'); break; }
+  }
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='loginForm'){ e.preventDefault(); doLogin(); }
+  if(e.target.id==='codeForm'){ e.preventDefault(); const m=findMeetingByCode($('#codeInput').value); if(m) checkinModal(m); }
+  if(e.target.id==='checkinForm'){ e.preventDefault(); const b=$('[data-act="submit-checkin"]'); if(b) submitCheckin(b.dataset.id); }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='meetingSearch'){ filters.meetingSearch=e.target.value; renderMeetings(); }
+  if(e.target.id==='fName'){ filters.fName=e.target.value; renderRecords(); }
+});
+document.addEventListener('change',e=>{
+  const map={fMeeting:'fMeeting',fStatus:'fStatus',fFrom:'fFrom',fTo:'fTo'};
+  if(map[e.target.id]){ filters[map[e.target.id]]=e.target.value; renderRecords(); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+/* ============================ 启动 ============================ */
+async function bootstrap(){
+  try{
+    const r=await fetch('/api/info',{cache:'no-store'}), info=await r.json();
+    if(info.ok){ serverMode=true; if(info.lanIP) lanBase='http://'+info.lanIP+':'+info.port; }
+  }catch(e){ serverMode=false; }
+  const remembered=ssGet('wb_att_logged')==='1';
+  if(remembered&&serverMode){
+    const ok=await pullState();
+    if(!ok){ ssRemove('wb_att_logged'); ssRemove('wb_att_token'); serverToken=''; }
+  }
+  loggedIn=remembered&&(!serverMode||!!serverToken);
+  if(loggedIn){ document.body.classList.remove('locked'); $('#userChip').textContent=account.username; }
+  else document.body.classList.add('locked');
+  tickClock(); setInterval(tickClock,1000);
+  if(loggedIn) renderView();
+  if(serverMode) setInterval(async()=>{
+    if(!loggedIn||!serverToken||$('.modal-backdrop')) return;
+    await pullState(); renderView();
+  },8000);
+}
+if(!mobileMode) bootstrap();
+</script>
+</body>
+</html>

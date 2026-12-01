@@ -1,0 +1,13 @@
+{
+  "name": "meeting-attendance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "会议考勤系统 - 二维码微信扫码签到",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
